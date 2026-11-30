@@ -3,6 +3,17 @@
  * If the browser cannot run the check, or the check does not pass, the time is not shown.
  */
 import { ed25519Available, verifyText } from './verifier.js';
+import { markSvg } from './ws/icons.js';
+
+const NAV_MARK_PX = 22;
+const HERO_MARK_PX = 96;
+
+/** The receipt-timeline mark: small in the nav, large in the hero. Both draw in once on first paint. */
+function mountMarks() {
+  document.getElementById('brand-mark')?.append(markSvg(document, { size: NAV_MARK_PX, animate: true, cls: 'mark--shell' }));
+  document.getElementById('hero-mark')?.append(markSvg(document, { size: HERO_MARK_PX, animate: true, cls: 'mark--hero' }));
+}
+mountMarks();
 
 const SAMPLE_URL = 'data/sample_receipts.json';
 
