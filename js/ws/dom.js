@@ -182,6 +182,7 @@ function sortValue(cell) {
  * Args: cols [{ label, render(row), num, cls, open }], rows, rowKey(row), onOpen(row), caption.
  *   kind: object kind (or a function of the row) for the tile before the id in the open column.
  *   menu: { name } adds the options menu: export CSV of the rows and columns shown, column chooser.
+ *   A column with hidden: true starts hidden and is turned on in the column chooser.
  *   Headers sort the rows on screen (text, or numbers when the column is numeric).
  */
 export function dataTable({ cols, rows, rowKey, onOpen, caption, empty: emptyNode, kind = null, menu = null }) {
@@ -233,8 +234,13 @@ export function dataTable({ cols, rows, rowKey, onOpen, caption, empty: emptyNod
   return wrap;
 }
 
+/** The hidden set for a table: the visitor's choice for this session, else the columns marked hidden by default. */
+function hiddenSet(name, cols) {
+  return hiddenColumns.get(name) ?? new Set(cols.flatMap((c, i) => (c.hidden ? [i] : [])));
+}
+
 function applyHidden(table, name, cols) {
-  const hidden = hiddenColumns.get(name) ?? new Set();
+  const hidden = hiddenSet(name, cols);
   table.querySelectorAll('tr').forEach((tr) => Array.from(tr.children).forEach((cell, i) => cell.classList.toggle('is-hidden-col', hidden.has(i) && i < cols.length)));
 }
 
@@ -255,9 +261,9 @@ function tableBar(table, cols, { name }) {
     h('button', { type: 'button', class: 'optmenu__item', role: 'menuitem', on: { click: exportCsv } }, icon('download'), 'Export CSV (rows and columns shown)'),
     h('p', { class: 'eyebrow optmenu__sep', text: 'Columns' }),
     cols.map((c, i) => {
-      const box = h('input', { type: 'checkbox', checked: !(hiddenColumns.get(name)?.has(i)) });
+      const box = h('input', { type: 'checkbox', checked: !hiddenSet(name, cols).has(i) });
       box.addEventListener('change', () => {
-        const set = hiddenColumns.get(name) ?? new Set();
+        const set = new Set(hiddenSet(name, cols));
         if (box.checked) set.delete(i); else set.add(i);
         hiddenColumns.set(name, set);
         applyHidden(table, name, cols);

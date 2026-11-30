@@ -127,7 +127,7 @@ export function renderDashboard(ctx, root) {
       ? h('ul', { class: 'attn' }, attention.map(([title, text, route, params]) => h('li', {}, h('a', { href: `#${route}`, on: { click: () => ctx.setParams(route, params) } }, title), h('span', { text }))))
       : h('p', { class: 'card__note', text: 'Nothing waiting.' }));
 
-  const recent = ws.ledger.entries.filter((e) => !['stablecoin_payment_screen', 'segment_open', 'watchlist_rescreen'].includes(e.receipt.action.type)).slice(-5).reverse();
+  const recent = ws.ledger.entries.filter((e) => !['stablecoin_payment_screen', 'segment_open', 'watchlist_rescreen'].includes(e.receipt.action.type)).slice(-4).reverse();
   const activity = card('Recent activity', { id: 'dash-activity' },
     h('ul', { class: 'feed' }, recent.map((entry) => {
       const d = describe(ws, entry);
@@ -141,14 +141,14 @@ export function renderDashboard(ctx, root) {
   ])));
   const ledgerNote = h('p', { class: 'm-note', text: `Ledger detail. List in force: ${versionLine}, digest ${s.listVersion ? s.listVersion.digest.slice(0, 16) : ''}…. ${money(ws.txs.reduce((sum, t) => sum + (t.amountUsd ?? 0), 0))} screened (synthetic).` });
 
-  const newest = ws.ledger.entries.slice(-5).reverse();
+  const newest = ws.ledger.entries.slice(-4).reverse();
   const newestCard = card('Newest receipts', { id: 'dash-newest', actions: h('a', { class: 'linkbtn', href: '#explorer', text: 'All receipts' }) }, dataTable({
     caption: 'Newest receipts', rows: newest, rowKey: (e) => e.receipt.receipt_id, onOpen: (e) => ctx.openReceipt(e.receipt.receipt_id), kind: 'receipt',
     cols: [
       { label: 'Receipt', open: true, render: (e) => e.receipt.receipt_id.replace('rcpt:', '') },
       { label: `Time (${zoneName()})`, render: (e) => stamp(e.receipt.action.requested_at) },
       { label: 'Type', render: (e) => TYPE_LABELS[e.receipt.action.type] ?? e.receipt.action.type },
-      { label: 'Hash', cls: 'col-addr', render: (e) => mono(shortHash(e.receipt.this_hash, 8, 4)) },
+      { label: 'Hash', cls: 'col-addr', hidden: true, render: (e) => mono(shortHash(e.receipt.this_hash, 8, 4)) },
     ],
   }));
   const spark = h('div', { class: 'sparkrow' },

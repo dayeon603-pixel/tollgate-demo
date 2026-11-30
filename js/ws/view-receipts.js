@@ -72,8 +72,8 @@ export function renderExplorer(ctx, root) {
         { label: 'Type', render: (e) => TYPE_LABELS[e.receipt.action.type] ?? e.receipt.action.type },
         { label: 'Subject', cls: 'col-addr', render: (e) => { const p = e.receipt.action.params; return p.beneficiary_address ? h('span', { class: 'mono', title: p.beneficiary_address, text: shortAddr(p.beneficiary_address) }) : (p.alert_id ?? p.setting ?? p.segment_id ?? ''); } },
         { label: 'Decision', render: (e) => (['ALLOW', 'DENY', 'HOLD'].includes(e.receipt.verdict.decision) ? outcomeTag({ ALLOW: 'ALLOW', DENY: 'BLOCK', HOLD: 'HOLD' }[e.receipt.verdict.decision]) : h('span', { class: 'decision decision--other', text: e.receipt.verdict.decision })) },
-        { label: 'List', render: (e) => e.versionId },
-        { label: 'Segment', render: (e) => `${ws.ledger.segments[e.segment].id} #${e.receipt.seq}` },
+        { label: 'List', hidden: true, render: (e) => e.versionId },
+        { label: 'Segment', hidden: true, render: (e) => `${ws.ledger.segments[e.segment].id} #${e.receipt.seq}` },
       ],
     }), pager({ page: st.page, size: pageLen(), total: rows.length, onChange: (p) => { st.page = p; draw(); } }));
     foot.textContent = `${rows.length} of ${ws.ledger.size}`;

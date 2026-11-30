@@ -39,7 +39,7 @@ export function renderLists(ctx, root) {
       { label: 'Version', open: true, render: (v) => v.label },
       { label: 'State', render: (v) => (v.id === now.id ? h('span', { class: 'chip chip--good', text: 'In force' }) : hist(v) ? h('span', { class: 'chip chip--neutral', text: 'Superseded' }) : h('span', { class: 'chip chip--warn', text: 'Update available' })) },
       { label: 'Addresses', num: true, render: (v) => v.addressCount },
-      { label: 'Digest (SHA-256)', render: (v) => mono(`${v.digest.slice(0, 16)}…`) },
+      { label: 'Digest (SHA-256)', hidden: true, render: (v) => mono(`${v.digest.slice(0, 16)}…`) },
       { label: 'Published', render: (v) => (v.real ? v.publishDate : 'demo') },
       { label: `In force from (${zoneName()})`, render: (v) => (hist(v) ? stamp(hist(v).from) : '') },
       { label: 'Source', cls: 'wrap', render: (v) => (v.real ? 'OFAC snapshot' : 'Demo') },

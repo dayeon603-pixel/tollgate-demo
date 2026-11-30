@@ -18,7 +18,7 @@ const live = new Set();
 let themeWatch = null;
 
 /** True when the visitor asked for less motion (the app setting or the system one). */
-export const reducedMotion = () => document.documentElement.dataset.motion === 'reduce' || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+export const reducedMotion = () => ['reduce', 'off'].includes(document.documentElement.dataset.motion) || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 /** A CSS custom property from the root element, trimmed; `fallback` when unset. */
 export function cssVar(name, fallback = '') {

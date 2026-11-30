@@ -79,8 +79,8 @@ export function renderAlerts(ctx, root) {
         { label: 'Address', cls: 'col-addr', render: (a) => h('span', { class: 'mono', title: a.address, text: shortAddr(a.address) }) },
         { label: 'Amount', num: true, render: (a) => (a.txIds.length ? money(a.amountUsd) : '') },
         { label: 'Status', render: (a) => statusChip(a) },
-        { label: 'Owner', render: (a) => (a.assignee ? actorName(ws, a.assignee) : h('span', { class: 'muted', text: 'Unassigned' })) },
-        { label: 'Priority', render: (a) => a.priority },
+        { label: 'Owner', hidden: true, render: (a) => (a.assignee ? actorName(ws, a.assignee) : h('span', { class: 'muted', text: 'Unassigned' })) },
+        { label: 'Priority', hidden: true, render: (a) => a.priority },
       ],
     }), pager({ page: st.page, size: pageLen(), total: all.length, onChange: (p) => { st.page = p; drawTable(); } }));
     tableHost.querySelectorAll('tr[data-key]').forEach((tr) => {

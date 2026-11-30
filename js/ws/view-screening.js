@@ -145,13 +145,13 @@ export function renderScreening(ctx, root) {
   drawResults();
 
   // Recent screenings
-  const recent = ws.txs.slice(-12).reverse();
+  const recent = ws.txs.slice(-8).reverse();
   root.append(card('Latest screenings', { id: 'sc-recent', sub: 'Demo data' }, dataTable({
     caption: 'Latest screenings', rows: recent, rowKey: (t) => t.id, onOpen: (t) => ctx.openReceipt(t.receiptId), kind: 'address', menu: { name: 'latest-screenings' },
     cols: [
       { label: 'Payment', open: true, render: (t) => t.id }, { label: `Time (${zoneName()})`, render: (t) => stamp(t.ts) },
       { label: 'Address', render: (t) => mono(shortAddr(t.address)) }, { label: 'Amount', num: true, render: (t) => money(t.amountUsd) },
-      { label: 'Result', render: (t) => outcomeTag(t.outcome) }, { label: 'Source', render: (t) => t.source },
+      { label: 'Result', render: (t) => outcomeTag(t.outcome) }, { label: 'Source', hidden: true, render: (t) => t.source },
     ],
   })));
 }
