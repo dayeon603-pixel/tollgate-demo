@@ -1,5 +1,6 @@
 /** Dashboard: volume, outcomes, open work, receipts and the list in force. All volumes are synthetic. */
-import { card, clear, h, kv, mono, money, stampPrecise, zoneName } from './dom.js';
+import { card, clear, dataTable, h, kv, mono, money, objTile, shortHash, stamp, stampPrecise, zoneName } from './dom.js';
+import { TYPE_LABELS } from './describe.js';
 import { formatDate, formatNumber, getSettings } from './settings.js';
 import { barList, createChart } from './chartx.js';
 import { bucketLabel, rangeByKey, recordsNote, toChartPoints, zoneOf } from './timerange.js';
@@ -16,38 +17,54 @@ import { ageLabel } from './metrics.js';
 
 const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}% of screened` : 'no data');
 
-function kpi(label, value, sub, route, ctx, spark = null) {
-  const name = route
-    ? h('a', { href: `#${route}`, on: { click: () => ctx.setParams(route, {}) } }, label)
-    : label;
-  return h('div', { class: 'kpi' }, h('dt', {}, name), h('dd', { text: String(value) }), h('p', { class: 'kpi__sub', text: sub }), spark ? h('div', { class: 'kpi__spark' }, sparkline(spark.values, { cls: spark.cls })) : null);
+/** One field of the record header: label (a link when it has a route), value in 14 px medium, a dim secondary figure. */
+function field(label, value, sub, route, ctx, { count = false, mono: isMono = true } = {}) {
+  const name = route ? h('a', { href: `#${route}`, on: { click: () => ctx.setParams(route, {}) } }, label) : label;
+  return h('div', {}, h('dt', {}, name), h('dd', { class: isMono ? 'mono' : '' }, h('span', { text: String(value), 'data-count': count ? '' : undefined }), sub ? h('small', { text: sub }) : null));
 }
 
-/** "Why this compounds": four tiles that link to the receipt network, the list archive, the gate and the proof gap. */
+function sparkCard(label, values, cls, total) {
+  return h('div', { class: 'sparkcard' }, h('p', { class: 'eyebrow' }, label, h('span', { class: 'mono', text: String(total) })), sparkline(values, { cls, width: 220, height: 36 }));
+}
+
+/** The four quick-action cards on the home screen. */
+function quickActions() {
+  const card = (kind, icon, label, route) => h('a', { class: 'quick__card', href: `#${route}` }, objTile(kind, { size: 'md' }), label, icon);
+  return h('nav', { class: 'quick', 'aria-label': 'Quick actions' },
+    card('address', null, 'Screen addresses', 'screening'), card('receipt', null, 'Import a file', 'screening'),
+    card('list', null, 'Lists', 'lists'), card('pack', null, 'Evidence packs', 'evidence'));
+}
+
+/** "Why this compounds": four tiles that link to the receipt network, the list archive, the gate and the proof gap. The long sentences go to the Methods drawer. */
 function compounds(ctx) {
   const { ws } = ctx;
   const net = networkSummary(ws);
   const gate = gateSummary(ws);
+  const notes = { archive: h('p', { class: 'm-note', id: 'cp-archive-n' }), proof: h('p', { class: 'm-note', id: 'cp-proof-n' }) };
   const tile = (id, route, label, value, sub, tag, params = {}) => h('a', { class: 'compound', id, href: `#${route}`, on: { click: () => ctx.setParams(route, params) } },
     h('span', { class: 'compound__label', text: label }), h('span', { class: 'compound__value', id: `${id}-v`, text: value }), h('span', { class: 'compound__sub', id: `${id}-s`, text: sub }), tag);
-  const archive = tile('cp-archive', 'archive', 'History nobody can backfill', '...', 'OFAC postings time-stamped, real', chip('Real data', 'ok'));
-  const proof = tile('cp-proof', 'proofgap', 'Public proof gap', '...', 'of 61 USDC freezes on Ethereum, from public data', chip('Real data', 'ok'));
+  const archive = tile('cp-archive', 'archive', 'History nobody can backfill', '...', 'Time-stamped OFAC postings', chip('Real data', 'ok'));
+  const proof = tile('cp-proof', 'proofgap', 'Public proof gap', '...', 'USDC freezes on Ethereum', chip('Real data', 'ok'));
   void loadMoatData('archive').then((a) => {
     archive.querySelector('#cp-archive-v').textContent = `${a.postings.length} postings`;
-    archive.querySelector('#cp-archive-s').textContent = `${a.live_proof.anchored} of ${a.live_proof.receipts} receipts anchored in Bitcoin blocks. Real.`;
+    archive.querySelector('#cp-archive-s').textContent = `${a.live_proof.anchored} of ${a.live_proof.receipts} receipts anchored`;
+    notes.archive.textContent = `History nobody can backfill: ${a.postings.length} OFAC postings time-stamped, real. ${a.live_proof.anchored} of ${a.live_proof.receipts} receipts anchored in Bitcoin blocks. Real.`;
   }).catch(() => { archive.querySelector('#cp-archive-v').textContent = 'unavailable'; });
   void loadMoatData('proofgap').then((p) => {
     const row = p.rows.find((r) => r.stream === 'USDC (Ethereum)' && r.subset.startsWith('after'));
     proof.querySelector('#cp-proof-v').textContent = row.gap.split(' ')[0];
-    proof.querySelector('#cp-proof-s').textContent = `${row.gap.slice(row.gap.indexOf('['))} of ${row.n} USDC freezes on Ethereum after 2023-12-09 have no provable order from public data.`;
+    proof.querySelector('#cp-proof-s').textContent = `${row.gap.slice(row.gap.indexOf('['))}, n=${row.n}`;
+    notes.proof.textContent = `Public proof gap: ${row.gap.slice(row.gap.indexOf('['))} of ${row.n} USDC freezes on Ethereum after 2023-12-09 have no provable order from public data.`;
   }).catch(() => { proof.querySelector('#cp-proof-v').textContent = 'unavailable'; });
   return h('section', { class: 'compounds', id: 'dash-compounds', 'aria-labelledby': 'dash-compounds-h' },
     h('h2', { class: 'compounds__title', id: 'dash-compounds-h', text: 'Network and proof' }),
     h('div', { class: 'compounds__grid' },
-      tile('cp-network', 'network', 'Re-screens avoided via accepted receipts (demo)', formatNumber(net.avoided), `${net.pinned} demo members pinned. ${net.rescreened} inbound payments screened here.`, chip('Demo data', 'neutral')),
+      tile('cp-network', 'network', 'Re-screens avoided via accepted receipts (demo)', formatNumber(net.avoided), `${net.pinned} members pinned, ${net.rescreened} inbound`, chip('Demo data', 'neutral')),
       archive,
-      tile('cp-gate', 'network', 'Payment gate (demo)', `${formatNumber(gate.released)} released`, `${formatNumber(gate.blocked)} blocked for a missing, stale or unclear receipt.`, chip('Demo data', 'neutral'), { focus: 'nw-gate' }),
-      proof));
+      tile('cp-gate', 'network', 'Payment gate (demo)', `${formatNumber(gate.released)} released`, `${formatNumber(gate.blocked)} blocked`, chip('Demo data', 'neutral'), { focus: 'nw-gate' }),
+      proof),
+    h('p', { class: 'm-note', text: 'Re-screens avoided counts inbound payments whose receipts were accepted from pinned demo members instead of being screened again. The payment gate releases a payment only with a fresh, clear receipt; the blocked count is payments with a missing, stale or unclear receipt.' }),
+    notes.archive, notes.proof);
 }
 
 export function renderDashboard(ctx, root) {
@@ -64,15 +81,15 @@ export function renderDashboard(ctx, root) {
   const versionLine = s.listVersion ? `${s.listVersion.label}${s.listVersion.real ? ' (OFAC snapshot)' : ' (demo)'}` : 'none';
 
   root.append(
-    chainHero(ctx),
-    h('p', { class: 'demo-line' }, 'Below the live chain: sample payments and people. The sanctions list, signatures and receipts are real.'),
-    h('dl', { class: 'kpis' },
-      kpi(`Screened, ${range.window}`, s.total, `${s.allow} allowed`, 'explorer', ctx, { values: trend('total'), cls: 'allow' }),
-      kpi('Held by policy', s.hold, pct(s.hold, s.total), 'alerts', ctx, { values: trend('hold'), cls: 'hold' }),
-      kpi('Hits on the list', s.block, pct(s.block, s.total), 'alerts', ctx, { values: trend('block'), cls: 'block' }),
-      kpi('Open alerts', s.openAlerts, `${s.awaitingApproval} awaiting approval`, 'alerts', ctx),
-      kpi('List in force', s.listVersion ? s.listVersion.label : 'none', `${s.listVersion?.real ? 'OFAC snapshot' : 'demo version'}${s.listChangedAt ? `, since ${formatDate(s.listChangedAt)}` : ''}`, 'lists', ctx),
-    ),
+    h('dl', { class: 'rec', id: 'dash-rec' },
+      field(`Screened, ${range.window}`, s.total, `${s.allow} allowed`, 'explorer', ctx, { count: true }),
+      field('Held', s.hold, pct(s.hold, s.total), 'alerts', ctx, { count: true }),
+      field('Hits', s.block, pct(s.block, s.total), 'alerts', ctx, { count: true }),
+      field('Open alerts', s.openAlerts, `${s.awaitingApproval} awaiting approval`, 'alerts', ctx, { count: true }),
+      field('List in force', s.listVersion ? s.listVersion.label : 'none', `${s.listVersion?.real ? 'OFAC snapshot' : 'demo'}${s.listChangedAt ? `, ${formatDate(s.listChangedAt)}` : ''}`, 'lists', ctx),
+      field('Chain', `${s.receipts} receipts`, `${s.segments} segments`, 'explorer', ctx, { mono: true })),
+    h('p', { class: 'm-note demo-line', text: 'Below the live chain: sample payments and people. The sanctions list, signatures and receipts are real.' }),
+    quickActions(),
   );
 
   const volumeChart = createChart({
@@ -99,18 +116,18 @@ export function renderDashboard(ctx, root) {
   const oldest = open.length ? open.reduce((a, b) => (Date.parse(a.createdAt) < Date.parse(b.createdAt) ? a : b)) : null;
   const mine = ws.alerts.filter((a) => a.pending && a.pending.by !== ctx.userId && ws.can(ctx.userId, 'approve_clear'));
   const attention = [];
-  if (mine.length) attention.push(['Waiting for your approval', `${mine.length} clearance${mine.length === 1 ? '' : 's'} proposed by someone else.`, 'alerts', { status: 'pending' }]);
-  if (s.pendingVersion) attention.push(['List update available', `${s.pendingVersion.label} (${s.pendingVersion.real ? `OFAC snapshot, published ${s.pendingVersion.publishDate}` : 'demo'}). Preview what it changes before applying.`, 'lists', {}]);
-  if (unassigned.length) attention.push(['Unassigned', `${unassigned.length} open alert${unassigned.length === 1 ? ' has' : 's have'} no owner.`, 'alerts', { status: 'work', assignee: 'none' }]);
-  if (oldest) attention.push(['Oldest open alert', `${oldest.id}, open for ${ageLabel(oldest.createdAt, now)}.`, 'alerts', { status: 'work', q: oldest.id }]);
+  if (mine.length) attention.push(['Waiting for your approval', `${mine.length} clearance${mine.length === 1 ? '' : 's'} proposed`, 'alerts', { status: 'pending' }]);
+  if (s.pendingVersion) attention.push(['List update available', `${s.pendingVersion.label}, ${s.pendingVersion.real ? `OFAC snapshot ${s.pendingVersion.publishDate}` : 'demo'}`, 'lists', {}]);
+  if (unassigned.length) attention.push(['Unassigned', `${unassigned.length} open, no owner`, 'alerts', { status: 'work', assignee: 'none' }]);
+  if (oldest) attention.push(['Oldest open alert', `${oldest.id}, ${ageLabel(oldest.createdAt, now)}`, 'alerts', { status: 'work', q: oldest.id }]);
   const lookbackOpen = open.filter((a) => a.kind === 'lookback').length;
-  if (lookbackOpen) attention.push(['Lookback hits', `${lookbackOpen} earlier payment group${lookbackOpen === 1 ? '' : 's'} now match the list.`, 'alerts', { status: 'work', kind: 'lookback' }]);
+  if (lookbackOpen) attention.push(['Lookback hits', `${lookbackOpen} earlier payment group${lookbackOpen === 1 ? '' : 's'}`, 'alerts', { status: 'work', kind: 'lookback' }]);
   const needs = card('Needs attention', { id: 'dash-attn' },
     attention.length
       ? h('ul', { class: 'attn' }, attention.map(([title, text, route, params]) => h('li', {}, h('a', { href: `#${route}`, on: { click: () => ctx.setParams(route, params) } }, title), h('span', { text }))))
-      : h('p', { class: 'card__note', text: 'Nothing is waiting.' }));
+      : h('p', { class: 'card__note', text: 'Nothing waiting.' }));
 
-  const recent = ws.ledger.entries.filter((e) => !['stablecoin_payment_screen', 'segment_open', 'watchlist_rescreen'].includes(e.receipt.action.type)).slice(-8).reverse();
+  const recent = ws.ledger.entries.filter((e) => !['stablecoin_payment_screen', 'segment_open', 'watchlist_rescreen'].includes(e.receipt.action.type)).slice(-5).reverse();
   const activity = card('Recent activity', { id: 'dash-activity' },
     h('ul', { class: 'feed' }, recent.map((entry) => {
       const d = describe(ws, entry);
@@ -121,9 +138,20 @@ export function renderDashboard(ctx, root) {
   const ledger = card('Ledger', { id: 'dash-ledger' }, h('div', { class: 'card__note' }, kv([
     ['Receipts', `${s.receipts} in ${s.segments} segments`],
     ['Head hash', mono(ws.ledger.head())],
-    ['List in force', `${versionLine}, digest ${s.listVersion ? s.listVersion.digest.slice(0, 16) : ''}…`],
-    ['Money in view', money(ws.txs.reduce((sum, t) => sum + (t.amountUsd ?? 0), 0)) + ' screened (synthetic)'],
   ])));
+  const ledgerNote = h('p', { class: 'm-note', text: `Ledger detail. List in force: ${versionLine}, digest ${s.listVersion ? s.listVersion.digest.slice(0, 16) : ''}…. ${money(ws.txs.reduce((sum, t) => sum + (t.amountUsd ?? 0), 0))} screened (synthetic).` });
 
-  root.append(compounds(ctx), volume, h('div', { class: 'cols' }, status, needs), h('div', { class: 'cols' }, activity, ledger));
+  const newest = ws.ledger.entries.slice(-5).reverse();
+  const newestCard = card('Newest receipts', { id: 'dash-newest', actions: h('a', { class: 'linkbtn', href: '#explorer', text: 'All receipts' }) }, dataTable({
+    caption: 'Newest receipts', rows: newest, rowKey: (e) => e.receipt.receipt_id, onOpen: (e) => ctx.openReceipt(e.receipt.receipt_id), kind: 'receipt',
+    cols: [
+      { label: 'Receipt', open: true, render: (e) => e.receipt.receipt_id.replace('rcpt:', '') },
+      { label: `Time (${zoneName()})`, render: (e) => stamp(e.receipt.action.requested_at) },
+      { label: 'Type', render: (e) => TYPE_LABELS[e.receipt.action.type] ?? e.receipt.action.type },
+      { label: 'Hash', cls: 'col-addr', render: (e) => mono(shortHash(e.receipt.this_hash, 8, 4)) },
+    ],
+  }));
+  const spark = h('div', { class: 'sparkrow' },
+    sparkCard('Screened', trend('total'), 'allow', s.total), sparkCard('Held', trend('hold'), 'hold', s.hold), sparkCard('Hits', trend('block'), 'block', s.block));
+  root.append(ledgerNote, h('div', { class: 'cols' }, needs, activity), chainHero(ctx), h('div', { class: 'cols' }, newestCard, status), spark, volume, compounds(ctx), ledger);
 }

@@ -14,7 +14,8 @@ import { applySettings, getSettings, loadSettings } from './ws/settings.js';
 // Settings are read before anything draws, so the first paint already has the right theme.
 loadSettings(readJson(PREFS_KEY)?.theme ?? null);
 applySettings();
-import { WS_ICONS } from './ws/dom.js';
+import { icon, mark, objTile } from './ws/dom.js';
+import { decorateView, initBrand, setPageHead } from './ws/shell.js';
 
 const SAMPLE_URL = 'data/sample_receipts.json';
 const SAMPLE_LIST_DATE = 'Aug 2023';
@@ -53,24 +54,6 @@ const CHECK_GROUPS = [
 ];
 const CHECK_NAMES = { signature: 'signature', signer: 'signer', binding: 'payment details', labels: 'labels', hash: 'this_hash', chain: 'chain link' };
 const PASS_NOTE = 'This ran in your browser and sent nothing anywhere. It shows these receipts are unchanged since they were signed. It does not re-run the screening or show that the list was complete.';
-
-const ICONS = {
-  ...WS_ICONS,
-  list: 'M3 4.5h10M3 8h10M3 11.5h10',
-  code: 'M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5',
-  info: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM8 7.5V11M8 5v.5',
-  scale: 'M8 2.5v11M5 13.5h6M3 4.5h10M3 4.5 1.5 9h3L3 4.5ZM13 4.5 11.5 9h3L13 4.5Z',
-  play: 'M5 3.5v9l7-4.5-7-4.5Z',
-  close: 'M4 4l8 8M12 4l-8 8',
-  copy: 'M6 6h7v7H6zM3 10V3h7',
-  check: 'M3 8.5 6.5 12 13 4.5',
-  cross: 'M4 4l8 8M12 4l-8 8',
-  flag: 'M4 14V2.5M4 3h8l-2 3 2 3H4',
-  alert: 'M8 2.5 14.5 13.5h-13L8 2.5ZM8 6.5v3.5M8 11.5v.5',
-  dash: 'M4 8h8',
-  up: 'M4 10l4-4 4 4',
-  down: 'M4 6l4 4 4-4',
-};
 
 const $ = (id) => document.getElementById(id);
 const verifyButton = $('tg-verify');
@@ -114,17 +97,6 @@ function el(tag, { cls, text, attrs, kids } = {}) {
   for (const [name, value] of Object.entries(attrs ?? {})) node.setAttribute(name, value);
   if (kids) node.append(...kids.filter(Boolean));
   return node;
-}
-
-function icon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('class', 'icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', ICONS[name]);
-  svg.append(path);
-  return svg;
 }
 
 /** String() can throw on hand-edited JSON such as {"toString": 1}, so objects go through JSON. */
@@ -938,7 +910,7 @@ function renderPanel() {
     kids: [
       el('div', {
         cls: 'panel__title',
-        kids: [el('h2', { text: `Receipt #${row.seq}`, attrs: { id: 'tg-panel-title' } }), el('span', { cls: 'panel__sub mono', text: row.id }), decisionChip(row.outcome), status],
+        kids: [objTile('receipt', { size: 'md' }), el('h2', { text: `Receipt #${row.seq}`, attrs: { id: 'tg-panel-title' } }), mark(16), el('span', { cls: 'panel__sub mono', text: row.id }), decisionChip(row.outcome), status],
       }),
       el('div', { cls: 'panel__actions', kids: [stepButton(-1, 'up', 'Previous receipt'), stepButton(1, 'down', 'Next receipt'), closeButton] }),
     ],
@@ -1107,9 +1079,11 @@ function setRoute(route, { focus = false } = {}) {
   });
   syncNavGroups(route);
   $('tg-title').textContent = ROUTES[route];
+  setPageHead(route, ROUTES[route]);
   document.body.dataset.route = route;
   document.body.dataset.group = Object.hasOwn(WS_ROUTES, route) ? 'workspace' : 'tools';
   if (Object.hasOwn(WS_ROUTES, route)) workspace?.show(route);
+  else decorateView(route, document.querySelector(`.view[data-view='${route}']`), { first: true });
   renderPanel();
   if (focus) $('tg-title').focus();
 }
@@ -1119,7 +1093,6 @@ function syncNavGroups(route) {
   document.querySelectorAll('.navgroup').forEach((group) => {
     const holds = Boolean(group.querySelector(`[data-route="${route}"]`));
     group.classList.toggle('is-current', holds);
-    if (holds) group.querySelector('.navgroup__head').setAttribute('aria-expanded', 'true');
   });
 }
 
@@ -1131,7 +1104,7 @@ function bindNavGroups() {
   });
 }
 
-// Sidebar: « hides it, » brings it back. Wide screens remember the choice; narrow screens
+// Sidebar: the left chevron hides it, the right one brings it back. Wide screens remember the choice; narrow screens
 // treat it as a drawer that closes after a tab is picked.
 const NARROW = window.matchMedia('(max-width: 900px)');
 function sideState() { return document.documentElement.dataset.side ?? ''; }
@@ -1150,7 +1123,7 @@ function bindSidebar() {
     $('tg-side-show').focus();
   });
   $('tg-side-show').addEventListener('click', () => {
-    setSide(NARROW.matches ? (sideState() === 'open' ? '' : 'open') : '');
+    setSide(NARROW.matches ? (sideState() === 'open' ? '' : 'open') : (sideState() === 'hidden' ? '' : 'hidden'));
     if (sideState() === 'open') document.querySelector('#tg-side .navlink')?.focus();
   });
   $('tg-side-scrim').addEventListener('click', () => setSide(''));
@@ -1204,7 +1177,8 @@ function bindEvents() {
 }
 
 function bindShell() {
-  document.querySelectorAll('[data-icon]').forEach((slot) => slot.replaceWith(icon(slot.dataset.icon)));
+  document.querySelectorAll('[data-icon]').forEach((slot) => slot.replaceChildren(icon(slot.dataset.icon)));
+  initBrand();
   $('tg-limits-key').textContent = SAMPLE_PUBLIC_KEY;
   $('tg-limits-key').after(copyButton(SAMPLE_PUBLIC_KEY, 'public demo key'));
   const openLimits = () => limits.showModal();

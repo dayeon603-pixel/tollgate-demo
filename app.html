@@ -17,76 +17,85 @@
   <link rel="stylesheet" href="css/charts.css">
   <link rel="stylesheet" href="css/sidebar.css">
   <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/design.css">
   <script defer src="js/vendor/echarts.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#tg-title">Skip to content</a>
   <div class="shell">
+    <header class="shellbar" id="tg-shellbar">
+      <button type="button" class="shellbar__btn" id="tg-side-show" aria-controls="tg-side" aria-expanded="true" aria-label="Show or hide the menu" title="Menu"><span data-icon="panel"></span></button>
+      <a class="brand" href="./" aria-label="Tollgate home"><span class="brand__mark" id="tg-brand-mark"></span><span class="brand__name">Tollgate</span></a>
+      <p class="demo-badge"><span class="demo-badge__dot" aria-hidden="true"></span>Demo workspace</p>
+      <button type="button" class="shellsearch" id="tg-search" aria-haspopup="dialog" aria-label="Search and commands"><span data-icon="search"></span><span class="shellsearch__text">Search</span><span class="kbd" aria-hidden="true"><span data-icon="command"></span>K</span></button>
+      <div class="wsbar" id="ws-bar" aria-label="Workspace controls"></div>
+    </header>
+    <div class="frame">
     <aside class="side" id="tg-side">
-      <a class="side__brand" href="./" aria-label="Tollgate home">
-        <img class="side__mark" src="favicon.svg" alt="" width="24" height="24">
-        <span class="side__name">Tollgate</span>
-      </a>
-      <button type="button" class="side__hide" id="tg-side-hide" aria-controls="tg-side" aria-label="Hide sidebar" title="Hide sidebar">&laquo;</button>
-      <p class="demo-badge"><span class="demo-badge__dot" aria-hidden="true"></span>Demo: sample data</p>
+      <button type="button" class="side__hide" id="tg-side-hide" aria-controls="tg-side" aria-label="Hide menu" title="Hide menu"><span data-icon="chevleft"></span></button>
       <nav class="side__nav side__nav--grouped" aria-label="Workspace">
-        <a class="navlink navlink--top" href="#chain" data-route="chain"><span data-icon="pulse"></span>Live chain<span class="navlive" aria-hidden="true"></span></a>
         <div class="navgroup" data-group="overview">
-          <button type="button" class="navgroup__head" aria-expanded="false" aria-controls="ng-overview"><span data-icon="grid"></span><span class="navgroup__label">Overview</span><span class="navgroup__chev" aria-hidden="true"></span></button>
-          <div class="navgroup__body" id="ng-overview"><div class="navgroup__inner">
-            <a class="navlink" href="#dashboard" data-route="dashboard"><span data-icon="grid"></span>Dashboard</a>
-            <a class="navlink" href="#live" data-route="live"><span data-icon="pulse"></span>Demo stream</a>
-          </div></div>
+          <p class="eyebrow navgroup__eyebrow">Overview</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#chain" data-route="chain"><span class="navico oc--receipt" data-icon="receipt"></span><span class="navlink__label">Live chain</span><span class="navlive" aria-hidden="true"></span></a>
+            <a class="navlink" href="#dashboard" data-route="dashboard"><span class="navico oc--receipt" data-icon="grid"></span><span class="navlink__label">Dashboard</span></a>
+            <a class="navlink" href="#live" data-route="live"><span class="navico oc--receipt" data-icon="pulse"></span><span class="navlink__label">Demo stream</span></a>
+          </div>
         </div>
-        <div class="navgroup" data-group="screen">
-          <button type="button" class="navgroup__head" aria-expanded="false" aria-controls="ng-screen"><span data-icon="scan"></span><span class="navgroup__label">Screening</span><span class="navgroup__chev" aria-hidden="true"></span></button>
-          <div class="navgroup__body" id="ng-screen"><div class="navgroup__inner">
-            <a class="navlink" href="#screening" data-route="screening"><span data-icon="scan"></span>Screen addresses</a>
-            <a class="navlink" href="#alerts" data-route="alerts"><span data-icon="bell"></span>Alerts<span class="navbadge" id="ws-nav-alerts"></span></a>
-            <a class="navlink" href="#graph" data-route="graph"><span data-icon="graph"></span>Counterparties</a>
-            <a class="navlink" href="#monitoring" data-route="monitoring"><span data-icon="eye"></span>Monitoring</a>
-          </div></div>
+        <div class="navgroup" data-group="screening">
+          <p class="eyebrow navgroup__eyebrow">Screening</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#screening" data-route="screening"><span class="navico oc--address" data-icon="address"></span><span class="navlink__label">Screen addresses</span></a>
+            <a class="navlink" href="#alerts" data-route="alerts"><span class="navico oc--case" data-icon="case"></span><span class="navlink__label">Alerts</span><span class="navbadge" id="ws-nav-alerts"></span></a>
+            <a class="navlink" href="#graph" data-route="graph"><span class="navico oc--address" data-icon="graph"></span><span class="navlink__label">Counterparties</span></a>
+            <a class="navlink" href="#monitoring" data-route="monitoring"><span class="navico oc--address" data-icon="eye"></span><span class="navlink__label">Monitoring</span></a>
+          </div>
         </div>
-        <div class="navgroup" data-group="lists">
-          <button type="button" class="navgroup__head" aria-expanded="false" aria-controls="ng-lists"><span data-icon="layers"></span><span class="navgroup__label">Sanctions lists</span><span class="navgroup__chev" aria-hidden="true"></span></button>
-          <div class="navgroup__body" id="ng-lists"><div class="navgroup__inner">
-            <a class="navlink" href="#lists" data-route="lists"><span data-icon="layers"></span>List versions</a>
-            <a class="navlink" href="#archive" data-route="archive"><span data-icon="archive"></span>List archive</a>
-          </div></div>
+        <div class="navgroup" data-group="sanctions-lists">
+          <p class="eyebrow navgroup__eyebrow">Sanctions lists</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#lists" data-route="lists"><span class="navico oc--list" data-icon="listversion"></span><span class="navlink__label">List versions</span></a>
+            <a class="navlink" href="#archive" data-route="archive"><span class="navico oc--list" data-icon="archive"></span><span class="navlink__label">List archive</span></a>
+          </div>
         </div>
         <div class="navgroup" data-group="receipts">
-          <button type="button" class="navgroup__head" aria-expanded="false" aria-controls="ng-receipts"><span data-icon="list"></span><span class="navgroup__label">Receipts</span><span class="navgroup__chev" aria-hidden="true"></span></button>
-          <div class="navgroup__body" id="ng-receipts"><div class="navgroup__inner">
-            <a class="navlink" href="#explorer" data-route="explorer"><span data-icon="search"></span>Receipt explorer</a>
-            <a class="navlink" href="#receipts" data-route="receipts"><span data-icon="list"></span>Verify receipts</a>
-          </div></div>
+          <p class="eyebrow navgroup__eyebrow">Receipts</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#explorer" data-route="explorer"><span class="navico oc--receipt" data-icon="search"></span><span class="navlink__label">Receipt explorer</span></a>
+            <a class="navlink" href="#receipts" data-route="receipts"><span class="navico oc--receipt" data-icon="shield"></span><span class="navlink__label">Verify receipts</span></a>
+          </div>
         </div>
-        <div class="navgroup" data-group="proof">
-          <button type="button" class="navgroup__head" aria-expanded="false" aria-controls="ng-proof"><span data-icon="file"></span><span class="navgroup__label">Evidence</span><span class="navgroup__chev" aria-hidden="true"></span></button>
-          <div class="navgroup__body" id="ng-proof"><div class="navgroup__inner">
-            <a class="navlink" href="#evidence" data-route="evidence"><span data-icon="file"></span>Evidence packs</a>
-            <a class="navlink" href="#proofgap" data-route="proofgap"><span data-icon="gap"></span>Proof gap</a>
-          </div></div>
+        <div class="navgroup" data-group="evidence">
+          <p class="eyebrow navgroup__eyebrow">Evidence</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#evidence" data-route="evidence"><span class="navico oc--pack" data-icon="pack"></span><span class="navlink__label">Evidence packs</span></a>
+            <a class="navlink" href="#proofgap" data-route="proofgap"><span class="navico oc--seal" data-icon="gap"></span><span class="navlink__label">Proof gap</span></a>
+          </div>
         </div>
-        <a class="navlink navlink--top" href="#network" data-route="network"><span data-icon="net"></span>Network</a>
+        <div class="navgroup" data-group="network">
+          <p class="eyebrow navgroup__eyebrow">Network</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#network" data-route="network"><span class="navico oc--member" data-icon="member"></span><span class="navlink__label">Network</span></a>
+          </div>
+        </div>
         <div class="navgroup" data-group="admin">
-          <button type="button" class="navgroup__head" aria-expanded="false" aria-controls="ng-admin"><span data-icon="sliders"></span><span class="navgroup__label">Admin</span><span class="navgroup__chev" aria-hidden="true"></span></button>
-          <div class="navgroup__body" id="ng-admin"><div class="navgroup__inner">
-            <a class="navlink" href="#policy" data-route="policy"><span data-icon="sliders"></span>Policy and roles</a>
-            <a class="navlink" href="#activity" data-route="activity"><span data-icon="clock"></span>Activity log</a>
-            <a class="navlink" href="#integrations" data-route="integrations"><span data-icon="plug"></span>Integrations</a>
-            <a class="navlink" href="#settings" data-route="settings"><span data-icon="gear"></span>Settings</a>
-          </div></div>
+          <p class="eyebrow navgroup__eyebrow">Admin</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#policy" data-route="policy"><span class="navico oc--key" data-icon="sliders"></span><span class="navlink__label">Policy and roles</span></a>
+            <a class="navlink" href="#activity" data-route="activity"><span class="navico oc--receipt" data-icon="clock"></span><span class="navlink__label">Activity log</span></a>
+            <a class="navlink" href="#integrations" data-route="integrations"><span class="navico oc--key" data-icon="plug"></span><span class="navlink__label">Integrations</span></a>
+            <a class="navlink" href="#settings" data-route="settings"><span class="navico oc--key" data-icon="gear"></span><span class="navlink__label">Settings</span></a>
+          </div>
         </div>
         <div class="navgroup" data-group="help">
-          <button type="button" class="navgroup__head" aria-expanded="false" aria-controls="ng-help"><span data-icon="info"></span><span class="navgroup__label">Help</span><span class="navgroup__chev" aria-hidden="true"></span></button>
-          <div class="navgroup__body" id="ng-help"><div class="navgroup__inner">
-            <a class="navlink" href="#start" data-route="start"><span data-icon="flag"></span>Get started</a>
-            <a class="navlink" href="#api" data-route="api"><span data-icon="plug"></span>API examples</a>
-            <a class="navlink" href="#about" data-route="about"><span data-icon="info"></span>How it runs</a>
-            <button type="button" class="navlink" id="tg-limits-open"><span data-icon="scale"></span><span class="navlink__long">What this check proves</span><span class="navlink__short">Limits</span></button>
-          </div></div>
+          <p class="eyebrow navgroup__eyebrow">Help</p>
+          <div class="navgroup__inner">
+            <a class="navlink" href="#start" data-route="start"><span class="navico oc--receipt" data-icon="flag"></span><span class="navlink__label">Get started</span></a>
+            <a class="navlink" href="#api" data-route="api"><span class="navico oc--key" data-icon="code"></span><span class="navlink__label">API examples</span></a>
+            <a class="navlink" href="#about" data-route="about"><span class="navico oc--seal" data-icon="info"></span><span class="navlink__label">How it runs</span></a>
+            <button type="button" class="navlink" id="tg-limits-open"><span class="navico oc--seal" data-icon="scale"></span><span class="navlink__label"><span class="navlink__long">What this check proves</span><span class="navlink__short">Limits</span></span></button>
+          </div>
         </div>
       </nav>
       <div class="side__foot">
@@ -99,8 +108,14 @@
 
     <div class="app">
       <header class="top">
-        <button type="button" class="top__menu" id="tg-side-show" aria-controls="tg-side" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar">&raquo;</button>
-        <h1 class="top__title" id="tg-title" tabindex="-1">Dashboard</h1>
+        <nav class="crumbs" id="tg-crumbs" aria-label="Breadcrumb"></nav>
+        <div class="pagehead">
+          <span class="pagehead__badge" id="tg-badge"></span>
+          <h1 class="top__title" id="tg-title" tabindex="-1">Dashboard</h1>
+          <span class="idchip mono" id="tg-idchip" hidden></span>
+          <span class="pagehead__tag" id="tg-datakind"></span>
+          <div class="pagehead__actions" id="tg-actions"></div>
+        </div>
         <dl class="top__meta">
           <div><dt>List version</dt><dd class="mono" id="tg-meta-version">Loading</dd></div>
           <div><dt>List date</dt><dd id="tg-meta-date" title="From the sample's description. This date is not a signed field.">Loading</dd></div>
@@ -113,8 +128,6 @@
       <div class="body" id="tg-body">
         <main class="work">
           <noscript><p class="noscript">The check runs in your browser, so it needs JavaScript turned on.</p></noscript>
-          <div class="wsbar" id="ws-bar" aria-label="Workspace controls"></div>
-
           <div class="toolbar" id="tg-toolbar">
             <button type="button" id="tg-verify" class="btn btn--primary" disabled><span data-icon="play"></span>Verify chain</button>
             <div class="toolbar__group">
@@ -292,12 +305,31 @@
         <aside class="panel" id="tg-panel" aria-label="Receipt detail" hidden></aside>
       </div>
     </div>
+    </div>
+    <footer class="statusbar" id="tg-statusbar" aria-label="Status">
+      <span class="statusbar__item" id="sb-build" title="Build"></span>
+      <span class="statusbar__item" id="sb-chain" role="status" aria-live="polite"></span>
+      <span class="statusbar__item" id="sb-list"></span>
+      <span class="statusbar__item" id="sb-key" title="Signing key id (public demo key)"></span>
+      <span class="statusbar__item" id="sb-last"></span>
+      <span class="statusbar__item statusbar__item--end" id="sb-kind"></span>
+    </footer>
   </div>
+
+  <dialog class="palette" id="tg-palette" aria-label="Search and commands">
+    <div class="palette__panel" id="tg-palette-panel">
+      <div class="palette__field"><span data-icon="search"></span><input type="text" id="tg-palette-q" class="palette__input" role="combobox" aria-expanded="true" aria-controls="tg-palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Go to, find a receipt or address" aria-label="Search"><span class="kbd" aria-hidden="true">Esc</span></div>
+      <div class="palette__list" id="tg-palette-list" role="listbox" aria-label="Results"></div>
+      <div class="palette__foot" aria-hidden="true"><span class="kbd">Up</span><span class="kbd">Down</span> move <span class="kbd">Enter</span> open</div>
+    </div>
+  </dialog>
 
   <dialog class="drawer ws-drawer" id="ws-drawer" aria-labelledby="ws-drawer-title">
     <div class="drawer__head">
       <button type="button" class="iconbtn" id="ws-drawer-back" aria-label="Back" hidden><span data-icon="back"></span></button>
+      <span class="insp__kind" id="ws-drawer-kind"></span>
       <h2 id="ws-drawer-title">Detail</h2>
+      <span class="insp__mark" id="ws-drawer-mark"></span>
       <button type="button" class="iconbtn" id="ws-drawer-close" aria-label="Close"><span data-icon="close"></span></button>
     </div>
     <div class="drawer__body" id="ws-drawer-body"></div>

@@ -6,7 +6,7 @@
  * actions, which are saved to localStorage as a short op log (see persist.js).
  */
 import { signingAvailable } from '../workbench.js';
-import { clear, h, icon, select } from './dom.js';
+import { clear, h, icon, mark, objTile, select } from './dom.js';
 import { WorkspaceError } from './engine.js';
 import { PREFS_KEY, readJson, removeKey, SCHEMA, STATE_KEY, writeJson } from './persist.js';
 import { createWorkspace, snapshot } from './session.js';
@@ -35,6 +35,9 @@ import { ChainWatcher } from './chain.js';
 import { RecordStore } from './recordstore.js';
 import { DEFAULT_RANGES, RANGE_KEYS } from './timerange.js';
 import { chainReceiptView, renderChain } from './view-chain.js';
+import { decorateView, setPageHead, updateStatus } from './shell.js';
+import { initPalette } from './palette.js';
+import { flipRows, inspectorIn, rowPositions } from './motion.js';
 import { loadDemoNetwork, NET_KEYS_STORAGE, receiveInbound, registerMember, runGatePreset } from './net-flow.js';
 
 export { WS_ROUTES };
@@ -44,7 +47,8 @@ const RENDERERS = {
   lists: renderLists, explorer: renderExplorer, evidence: renderEvidence, policy: renderPolicy, activity: renderActivity, integrations: renderIntegrations, api: renderApi, settings: renderSettings,
   network: renderNetwork, archive: renderArchive, proofgap: renderProofGap, chain: renderChain,
 };
-const TOAST_MS = 6000;
+const TOAST_MS = 2600;
+const TOAST_BAD_MS = 6000;
 const RESET_CONFIRM_MS = 5000;
 const $ = (id) => document.getElementById(id);
 
@@ -87,14 +91,18 @@ export async function initWorkspace({ openInVerifier }) {
     box.textContent = message;
     box.dataset.show = 'true';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toastBox.dataset.show = 'false'; alertBox.dataset.show = 'false'; }, TOAST_MS);
+    toastTimer = setTimeout(() => { toastBox.dataset.show = 'false'; alertBox.dataset.show = 'false'; }, kind === 'bad' ? TOAST_BAD_MS : TOAST_MS);
   };
+  // Copy and export happen in modules with no workspace context; they announce through this event.
+  document.addEventListener('tg:toast', (event) => toast(event.detail.message, event.detail.kind));
 
   // ---- drawer ----------------------------------------------------------------------------
   const dlg = $('ws-drawer');
   const dlgTitle = $('ws-drawer-title');
   const dlgBody = $('ws-drawer-body');
   const dlgBack = $('ws-drawer-back');
+  const dlgKind = $('ws-drawer-kind');
+  const dlgMark = $('ws-drawer-mark');
   const drawCurrent = () => {
     const top = drawerStack.at(-1);
     if (!top) return;
@@ -102,8 +110,11 @@ export async function initWorkspace({ openInVerifier }) {
     dlgTitle.textContent = top.title;
     clear(dlgBody).append(top.build());
     dlgBack.hidden = drawerStack.length < 2;
+    clear(dlgKind).append(objTile(top.kind ?? 'receipt', { size: 'md' }));
+    clear(dlgMark).append(mark(16, { animate: !dlg.open }));
     dlgBody.scrollTop = scroll;
     if (!dlg.open) dlg.showModal();
+    if (top.fresh !== false) inspectorIn(dlg);
   };
   const openDrawer = (entry, { push = false } = {}) => {
     drawerStack = push ? [...drawerStack, entry] : [entry];
@@ -133,10 +144,10 @@ export async function initWorkspace({ openInVerifier }) {
       savePrefs();
       if (refresh) ctx.refresh();
     },
-    openChainReceipt: (record) => openDrawer({ title: `Chain receipt ${record.receiptId.replace('rcpt:', '')}`, build: () => chainReceiptView(ctx, record) }, { push: dlg.open && drawerStack.length > 0 }),
+    openChainReceipt: (record) => openDrawer({ kind: 'receipt', title: `Chain receipt ${record.receiptId.replace('rcpt:', '')}`, build: () => chainReceiptView(ctx, record) }, { push: dlg.open && drawerStack.length > 0 }),
     measure,
     intent: null,
-    openLive: (record) => openDrawer({ title: `Stream receipt ${record.receiptId.replace('rcpt:', '')}`, build: () => liveReceiptView(ctx, record) }, { push: dlg.open && drawerStack.length > 0 }),
+    openLive: (record) => openDrawer({ kind: 'receipt', title: `Stream receipt ${record.receiptId.replace('rcpt:', '')}`, build: () => liveReceiptView(ctx, record) }, { push: dlg.open && drawerStack.length > 0 }),
     get userId() { return prefs.user; },
     get listMeta() { return listMeta; },
     get network() { return network; },
@@ -151,8 +162,8 @@ export async function initWorkspace({ openInVerifier }) {
       if (location.hash.slice(1) === target) show(target);
       else location.hash = target;
     },
-    openAlert: (id, intent = null) => { ctx.intent = intent ? { id, ...intent } : null; return openDrawer({ title: `Alert ${id}`, build: () => caseView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }); },
-    openReceipt: (id) => openDrawer({ title: `Receipt ${id.replace('rcpt:', '')}`, build: () => receiptView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }),
+    openAlert: (id, intent = null) => { ctx.intent = intent ? { id, ...intent } : null; return openDrawer({ kind: 'case', title: `Alert ${id}`, build: () => caseView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }); },
+    openReceipt: (id) => openDrawer({ kind: 'receipt', title: `Receipt ${id.replace('rcpt:', '')}`, build: () => receiptView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }),
     persist() {
       if (!writeJson(STATE_KEY, snapshot(ws, anchor)) && !storageWarned) {
         storageWarned = true;
@@ -224,11 +235,14 @@ export async function initWorkspace({ openInVerifier }) {
       if (route && ready) {
         const scroll = window.scrollY;
         const active = document.activeElement?.id;
+        const before = rowPositions(roots[route]);
         RENDERERS[route](ctx, roots[route]);
+        decorateView(route, roots[route], { first: false });
+        flipRows(roots[route], before);
         if (active) $(active)?.focus({ preventScroll: true });
         window.scrollTo({ top: scroll });
       }
-      if (dlg.open) drawCurrent();
+      if (dlg.open) { drawerStack.at(-1).fresh = false; drawCurrent(); }
     },
     refreshChrome: () => { drawBar(); },
     /** The saved op log, as the browser holds it, for the settings export. */
@@ -270,11 +284,10 @@ export async function initWorkspace({ openInVerifier }) {
       resetArmed = false;
       void resetDemo();
     } }, id: 'ws-reset' }, resetArmed ? 'Confirm: erase my changes' : 'Reset demo');
-    const version = ws.inForce;
     clear(bar).append(
       h('div', { class: 'wsbar__right' },
-        h('span', { class: 'wsbar__list', title: `Digest ${version.digest}` }, `List in force: ${version.label}`, ws.pendingVersion ? h('a', { href: '#lists', class: 'wsbar__update', text: 'update available' }) : null),
         h('label', { class: 'wsbar__user' }, h('span', { text: 'Acting as' }), userSelect), themeButton, gear, reset));
+    updateStatus(ws, route);
   }
 
   async function resetDemo() {
@@ -293,10 +306,12 @@ export async function initWorkspace({ openInVerifier }) {
     route = target;
     if (live) live.view = null;
     if (!ready) {
-      for (const [name, root] of Object.entries(roots)) if (name === target) clear(root).append(h('div', { class: 'skeleton' }, h('div', { class: 'skeleton__row' }), h('div', { class: 'skeleton__row' }), h('div', { class: 'skeleton__row' })));
+      for (const [name, root] of Object.entries(roots)) if (name === target) clear(root).append(h('div', { class: 'skeleton', 'aria-busy': 'true' }, h('span', { class: 'sr', role: 'status', text: 'Loading' }), h('div', { class: 'skeleton__row' }), h('div', { class: 'skeleton__row' }), h('div', { class: 'skeleton__row' })));
       return;
     }
     RENDERERS[target](ctx, roots[target]);
+    decorateView(target, roots[target], { first: true });
+    updateStatus(ws, target);
   }
 
   async function boot() {
@@ -360,6 +375,12 @@ export async function initWorkspace({ openInVerifier }) {
   // Polling stops while the tab is hidden and resumes when it is shown.
   document.addEventListener('visibilitychange', () => chain?.setHidden(document.hidden));
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (getSettings().theme === 'system') { applyTheme(); drawBar(); } });
+
+  initPalette(() => ({
+    ws,
+    go: (target) => { location.hash = target; },
+    actions: { openReceipt: (id) => ctx.openReceipt(id), openAddress: (address) => ctx.go('explorer', { q: address }), toggleTheme: () => toggleTheme(), resetDemo: () => ctx.confirmReset() },
+  }));
 
   const startup = boot();
   return { show, ready: startup };
