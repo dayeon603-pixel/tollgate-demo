@@ -1,0 +1,145 @@
+/* Design tokens, fonts and base type. Loads after every other stylesheet on a page and sets the values
+   the older sheets read (--bg, --surface, --ink, --line and so on), so one place decides the look.
+   Light and dark are tuned separately. Dark is a tinted teal-grey, never pure black. */
+
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); }
+
+:root {
+  /* Type */
+  --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 150ms;
+  --t: 220ms;
+  --t-slow: 300ms;
+
+  /* Shape and layout */
+  --radius: 6px;
+  --radius-card: 10px;
+  --shell-h: 56px;
+  --status-bar-h: 24px;
+  --tree-w: 240px;
+  --inspector-w: 360px;
+
+  /* Shell (the same gradient runs through the bar and the tree) */
+  --shell-1: #0b3b40;
+  --shell-2: #0f4a50;
+  --shell-edge: #072b2f;
+  --side: #0b3b40;
+  --side-2: rgba(255, 255, 255, 0.08);
+  --side-ink: #e6f1f2;
+  --side-dim: #a9c6c8;
+  --pill: rgba(255, 255, 255, 0.1);
+
+  /* Canvas and text */
+  --bg: #f3f6f6;
+  --surface: #ffffff;
+  --sunken: #f7f9f9;
+  --hover: #f1f6f6;
+  --selected: #e3f2f1;
+  --ink: #10232a;
+  --dim: #334a50;
+  --faint: #5f7378;
+  --line: #dde5e6;
+  --line-strong: #c4d1d3;
+  --shadow: 0 1px 2px rgba(11, 59, 64, 0.06), 0 8px 24px -12px rgba(11, 59, 64, 0.18);
+  --shadow-lift: 0 2px 4px rgba(11, 59, 64, 0.08), 0 14px 30px -12px rgba(11, 59, 64, 0.26);
+  --code-bg: #f1f5f5;
+
+  /* Brand: gate teal. Marks, focus, reference lines, the primary button. Never a status colour. */
+  --brand: #0e7c7b;
+  --brand-hover: #0a6665;
+  --brand-tint: #e3f2f1;
+  --focus: #0e7c7b;
+  --link: #0a6665;
+
+  /* Status: small tags only */
+  --good: #1b7f4c;
+  --good-bg: #e6f4ec;
+  --good-line: #b6dcc7;
+  --warn: #9a6700;
+  --warn-bg: #fbf1dc;
+  --warn-line: #e8d29a;
+  --bad: #b42318;
+  --bad-bg: #fcebe9;
+  --bad-line: #f0bdb7;
+  --info: #2d5bd1;
+  --info-bg: #e8eefb;
+
+  /* Object types: one colour, one tint each */
+  --o-receipt: #3b5bdb;   --o-receipt-t: #e9eefc;
+  --o-list: #0f766e;      --o-list-t: #e1f3f1;
+  --o-address: #6d4acd;   --o-address-t: #eee9fa;
+  --o-case: #b7791f;      --o-case-t: #fbf1dc;
+  --o-pack: #9d174d;      --o-pack-t: #fbe7ef;
+  --o-seal: #475569;      --o-seal-t: #eceff3;
+  --o-member: #0369a1;    --o-member-t: #e3f1fa;
+  --o-key: #5b6b73;       --o-key-t: #edf1f2;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --shell-1: #07262a;
+  --shell-2: #0a3338;
+  --shell-edge: #051b1e;
+  --side: #07262a;
+  --bg: #0f1c1f;
+  --surface: #15262a;
+  --sunken: #112024;
+  --hover: #1a2f34;
+  --selected: #17373a;
+  --ink: #e7eff0;
+  --dim: #b9c8cb;
+  --faint: #86999d;
+  --line: #223a3f;
+  --line-strong: #2f4d53;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+  --code-bg: #112024;
+  --brand: #3fb9b5;
+  --brand-hover: #5ccbc7;
+  --brand-tint: rgba(63, 185, 181, 0.18);
+  --focus: #3fb9b5;
+  --link: #6fd0cc;
+  --good: #5fd08f;
+  --good-bg: rgba(95, 208, 143, 0.14);
+  --good-line: rgba(95, 208, 143, 0.35);
+  --warn: #f2c35d;
+  --warn-bg: rgba(242, 195, 93, 0.14);
+  --warn-line: rgba(242, 195, 93, 0.35);
+  --bad: #ff8f82;
+  --bad-bg: rgba(255, 143, 130, 0.14);
+  --bad-line: rgba(255, 143, 130, 0.38);
+  --info: #8fb0ff;
+  --info-bg: rgba(143, 176, 255, 0.16);
+  --o-receipt: #8da2f2;   --o-receipt-t: rgba(141, 162, 242, 0.18);
+  --o-list: #4cc4b9;      --o-list-t: rgba(76, 196, 185, 0.18);
+  --o-address: #b197f0;   --o-address-t: rgba(177, 151, 240, 0.18);
+  --o-case: #e5ad52;      --o-case-t: rgba(229, 173, 82, 0.18);
+  --o-pack: #f07bae;      --o-pack-t: rgba(240, 123, 174, 0.18);
+  --o-seal: #a3b1c2;      --o-seal-t: rgba(163, 177, 194, 0.18);
+  --o-member: #52b3e8;    --o-member-t: rgba(82, 179, 232, 0.18);
+  --o-key: #9fb1b8;       --o-key-t: rgba(159, 177, 184, 0.18);
+  color-scheme: dark;
+}
+
+/* Base type: 14 px body on 21 px, 13.5 px in tables, 12 px labels, mono for figures and ids. */
+body { font-family: var(--sans); font-size: 14px; line-height: 21px; font-weight: 400; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+code, .mono, .tnum { font-family: var(--mono); font-variant-ligatures: none; }
+code, .mono { font-size: 12.5px; }
+h1, h2, h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.005em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Motion off: the reduced-motion preference, the Settings choice and the test hook all land here. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+:root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after,
+:root[data-motion='reduce'] *, :root[data-motion='reduce'] *::before, :root[data-motion='reduce'] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
