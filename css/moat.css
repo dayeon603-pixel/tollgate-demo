@@ -140,6 +140,6 @@
 .pg-ci { display: block; color: var(--faint); font-size: 11px; font-weight: 400; }
 .pg-method > summary { cursor: pointer; list-style: none; }
 .pg-method > summary::-webkit-details-marker { display: none; }
-.pg-method > summary .card__title::before { content: '▸ '; color: var(--faint); }
-.pg-method[open] > summary .card__title::before { content: '▾ '; }
+.pg-method > summary .card__title::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-right: 1.5px solid var(--faint); border-bottom: 1.5px solid var(--faint); transform: rotate(-45deg); }
+.pg-method[open] > summary .card__title::before { transform: rotate(45deg); }
 .pg-method .tablewrap { overflow-x: auto; margin: 8px 0; }

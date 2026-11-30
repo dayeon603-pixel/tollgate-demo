@@ -84,8 +84,8 @@
 .demo-line { margin: 0 0 var(--s3); color: var(--faint); font-size: 12.5px; }
 .rawfold > summary { cursor: pointer; list-style: none; }
 .rawfold > summary::-webkit-details-marker { display: none; }
-.rawfold > summary::before { content: '▸'; color: var(--faint); margin-right: 6px; }
-.rawfold[open] > summary::before { content: '▾'; }
+.rawfold > summary::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-right: 1.5px solid var(--faint); border-bottom: 1.5px solid var(--faint); transform: rotate(-45deg); }
+.rawfold[open] > summary::before { transform: rotate(45deg); }
 .moat-intro > summary { cursor: pointer; }
 
 /* Live chain */
@@ -103,7 +103,7 @@
 :root[data-motion='reduce'] .chainstate__dot { animation: none; }
 @media (prefers-reduced-motion: reduce) { .chainstate__dot { animation: none !important; } }
 .extlink { font-size: 12px; white-space: nowrap; }
-.extlink::after { content: ' ↗'; }
+.extlink::after { content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 4px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: translateY(-1px); }
 .chainhist { margin-left: 6px; font-size: 11px; }
 .chainnote { margin: 8px 12px 12px; }
 .chainhero .card__head { display: flex; align-items: center; gap: 10px; }

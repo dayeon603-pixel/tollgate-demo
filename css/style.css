@@ -449,7 +449,7 @@ body[data-route='start'] #tg-toolbar, body[data-route='start'] #tg-result { disp
 .mini-receipt__grid dd { overflow-wrap: anywhere; color: var(--ink); }
 .mini-chain { display: flex; flex-wrap: wrap; gap: 8px; }
 .mini-chain li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sunken); }
-.mini-chain li + li::before { content: '←'; color: var(--faint); margin-right: 2px; }
+.mini-chain li + li::before { content: ''; width: 6px; height: 6px; border-left: 1.5px solid var(--faint); border-bottom: 1.5px solid var(--faint); transform: rotate(45deg); margin-right: 2px; }
 .mini-chain__seq { color: var(--faint); font-size: 12px; font-weight: 600; }
 .drop { position: relative; border: 1.5px dashed var(--line-strong); border-radius: var(--radius); background: var(--sunken); }
 .drop[data-over='true'] { border-color: var(--focus); background: #eef3fb; }

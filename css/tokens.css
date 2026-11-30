@@ -137,6 +137,25 @@ code, .mono { font-size: 12.5px; }
 h1, h2, h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.005em; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+/* The receipt-timeline mark */
+.mark { display: block; overflow: visible; }
+.mark__rail { fill: none; stroke: var(--mk-rail, var(--brand)); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.mark__s1 { fill: var(--surface); stroke: var(--mk-1, var(--o-list)); stroke-width: 1.5; }
+.mark__s2 circle { fill: var(--mk-2, var(--o-receipt)); }
+.mark__tick { fill: none; stroke: var(--surface); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.mark__s3 { fill: var(--mk-3, var(--o-address)); stroke: none; }
+.mark--draw .mark__rail { animation: mark-draw 300ms var(--ease) backwards; }
+.mark--draw .mark__s { animation: mark-in 200ms var(--ease) backwards; }
+.mark--draw .mark__s1 { animation-delay: 300ms; }
+.mark--draw .mark__s2 { animation-delay: 360ms; }
+.mark--draw .mark__s3 { animation-delay: 420ms; }
+@keyframes mark-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes mark-in { from { opacity: 0; } to { opacity: 1; } }
+.mark--shell { --mk-rail: #3fb9b5; --mk-1: #9ee0dc; --mk-2: #e6f1f2; --mk-3: #e6f1f2; }
+.mark--shell .mark__s1 { fill: transparent; }
+.mark--shell .mark__tick { stroke: #0b3b40; }
+
+
 /* Motion off: the reduced-motion preference, the Settings choice and the test hook all land here. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

@@ -1,4 +1,4 @@
-/* Sidebar: hide with the « button, bring back with ». Same vertical sidebar on every screen;
+/* Sidebar: hide with the chevron button, bring back with its twin. Same vertical sidebar on every screen;
    on phones and tablets in portrait it slides in over the page instead of taking a column. */
 .side { position: sticky; }
 .side__brand { margin-right: 32px; }
