@@ -4,42 +4,16 @@
  */
 
 import { copyText, formatAddress, formatMoney, formatStamp, formatStampPrecise, getSettings } from './settings.js';
+import { ICONS, markSvg, mountSprite, OBJECTS } from './icons.js';
+import { motionOff, play } from './motion.js';
+import { toCsv } from './util.js';
+
+mountSprite();
 
 /** Name of the time zone the tables show, for column headings and notes. */
 export const zoneName = () => (getSettings().timeZone === 'local' ? 'local time' : 'UTC');
 
-export const WS_ICONS = {
-  gear: 'M6.7 1.8h2.6l.4 1.7 1.2.7 1.6-.6 1.3 2.2-1.2 1.2v1.4l1.2 1.2-1.3 2.2-1.6-.6-1.2.7-.4 1.7H6.7l-.4-1.7-1.2-.7-1.6.6-1.3-2.2 1.2-1.2V7.2L2.2 6l1.3-2.2 1.6.6 1.2-.7ZM8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
-  grid: 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
-  bell: 'M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3L4 11ZM6.5 14h3',
-  scan: 'M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3M2.5 8h11',
-  eye: 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
-  layers: 'M8 2 14 5.5 8 9 2 5.5 8 2ZM2 8.5 8 12l6-3.5M2 11.5 8 15l6-3.5',
-  search: 'M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM10.5 10.5 14 14',
-  file: 'M4 2h5l3 3v9H4zM9 2v3h3M6 8h4M6 10.5h4',
-  sliders: 'M3 4h10M3 8h10M3 12h10M6 2.5v3M10 6.5v3M5 10.5v3',
-  clock: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM8 4.5V8l2.5 1.5',
-  plug: 'M6 2v3M10 2v3M4.5 5h7v3a3.5 3.5 0 0 1-7 0V5ZM8 11.5V14',
-  download: 'M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10',
-  upload: 'M8 11V3M4.5 6 8 2.5 11.5 6M3 13.5h10',
-  moon: 'M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5Z',
-  sun: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1',
-  back: 'M10 3 5 8l5 5',
-  shield: 'M8 14S3 11.5 3 7V3.5L8 2l5 1.5V7c0 4.5-5 7-5 7ZM6 8l1.5 1.5L10.5 6.5',
-  user: 'M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 14c.5-3 2.7-4.5 5.5-4.5s5 1.5 5.5 4.5',
-  pause: 'M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z',
-  play: 'M5 3l8 5-8 5z',
-  command: 'M5.5 5.5v5M10.5 5.5v5M5.5 5.5h5M5.5 10.5h5M5.5 5.5a1.5 1.5 0 1 0-1.5-1.5M10.5 5.5a1.5 1.5 0 1 1 1.5-1.5M5.5 10.5A1.5 1.5 0 1 0 4 12M10.5 10.5A1.5 1.5 0 1 1 12 12',
-  pulse: 'M1.5 8h3l1.5-4 3 8 1.5-4h4',
-  graph: 'M4 4a1.5 1.5 0 1 0 0-.01ZM12 4a1.5 1.5 0 1 0 0-.01ZM8 12.5a1.5 1.5 0 1 0 0-.01ZM5.3 4.7 7 11M10.7 4.7 9 11M5.5 4h5',
-  chart: 'M2.5 13.5h11M4 11V8M7 11V4M10 11V6.5M13 11V9',
-  timer: 'M8 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM8 6.5V9M6.5 2h3',
-  net: 'M8 2.5a1.6 1.6 0 1 0 0 .01ZM3 12.5a1.6 1.6 0 1 0 0 .01ZM13 12.5a1.6 1.6 0 1 0 0 .01ZM7.2 4.2 3.8 11M8.8 4.2 12.2 11M4.7 12.5h6.6',
-  archive: 'M2.5 3.5h11v3h-11zM3.5 6.5v7h9v-7M6.5 9h3',
-  gate: 'M3 13.5V4.5M13 13.5V4.5M3 6h10M3 10h10M8 6v4',
-  gap: 'M2.5 13.5h11M4.5 11V6M8 11V3M11.5 11V8M2.5 8h3M10.5 5.5h3',
-  link: 'M6.5 9.5a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-1 1M9.5 6.5a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l1-1',
-};
+export { ICONS as WS_ICONS, OBJECTS, ROUTE_KIND } from './icons.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -72,8 +46,21 @@ export function svg(tag, attrs = {}, ...children) {
   return node;
 }
 
-export function icon(name, icons = WS_ICONS) {
-  return svg('svg', { viewBox: '0 0 16 16', class: 'icon', 'aria-hidden': 'true' }, svg('path', { d: icons[name] ?? '' }));
+/** One icon from the sprite (js/ws/icons.js). A name that is not in the sprite draws a dash. */
+export function icon(name) {
+  mountSprite();
+  return svg('svg', { viewBox: '0 0 16 16', class: 'icon', 'aria-hidden': 'true', focusable: 'false' }, svg('use', { href: `#i-${ICONS[name] ? name : 'dash'}` }));
+}
+
+/** The small coloured tile for an object kind (receipt, list, address, case, pack, seal, member, key). */
+export function objTile(kind, { size = 'sm', label = false } = {}) {
+  const o = OBJECTS[kind] ?? OBJECTS.key;
+  return h('span', { class: `otile otile--${o.token} otile--${size}`, title: label ? undefined : o.label, 'data-kind': kind }, icon(o.icon));
+}
+
+/** The receipt-timeline mark (listed, checked, frozen) at a given pixel height. */
+export function mark(size = 16, { animate = false, cls = '' } = {}) {
+  return markSvg(document, { size, animate, cls });
 }
 
 export function clear(node) {
@@ -125,7 +112,7 @@ export function mono(text, cls = '') {
 
 /** Button that copies text, with feedback that does not rely on colour. */
 export function copyButton(text, label) {
-  const button = h('button', { type: 'button', class: 'iconbtn', 'aria-label': `Copy ${label}`, title: `Copy ${label}` }, icon('copy', { copy: 'M6 6h7v7H6zM3 10V3h7' }));
+  const button = h('button', { type: 'button', class: 'iconbtn', 'aria-label': `Copy ${label}`, title: `Copy ${label}` }, icon('copy'));
   button.addEventListener('click', async () => {
     let ok = false;
     try {
@@ -135,6 +122,7 @@ export function copyButton(text, label) {
       ok = false;
     }
     button.dataset.copied = String(ok);
+    notify(ok ? `Copied ${label}` : `Could not copy ${label}`, ok ? 'ok' : 'bad');
     button.setAttribute('aria-label', ok ? `Copied ${label}` : `Could not copy ${label}`);
     setTimeout(() => {
       delete button.dataset.copied;
@@ -154,8 +142,9 @@ export function card(title, { sub, actions, id } = {}, ...body) {
     h('div', { class: 'card__head' }, h('h2', { class: 'card__title', id: id ? `${id}-h` : undefined, text: title }), sub ? h('p', { class: 'card__sub', text: sub }) : null, actions ?? null), ...body);
 }
 
-export function empty(title, detail) {
-  return h('div', { class: 'empty' }, h('p', { class: 'empty__title', text: title }), detail ? h('p', { class: 'empty__detail', text: detail }) : null);
+/** Empty state: a small line illustration from the icon set, a title, one line and, when given, one action. */
+export function empty(title, detail, action = null, art = 'empty') {
+  return h('div', { class: 'empty' }, h('span', { class: 'empty__art' }, icon(art)), h('p', { class: 'empty__title', text: title }), detail ? h('p', { class: 'empty__detail', text: detail }) : null, action);
 }
 
 /** Download a text file from the browser. */
@@ -166,20 +155,61 @@ export function download(name, text, type) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  notify(`Exported ${name}`);
 }
 
 // ---- tables ----------------------------------------------------------------------------
+
+/** Tells the workspace to show a toast. Used by copy, export and save, which have no workspace context. */
+export function notify(message, kind = 'ok') {
+  document.dispatchEvent(new CustomEvent('tg:toast', { detail: { message, kind } }));
+}
+
+/** Column choices kept for the session, by table name. */
+const hiddenColumns = new Map();
+
+const NUMERIC = /^[-+$]?\d[\d,]*(\.\d+)?%?$/;
+
+function sortValue(cell) {
+  const text = cell.textContent.trim();
+  return NUMERIC.test(text) ? Number(text.replace(/[$,%+]/g, '')) : text.toLowerCase();
+}
 
 /**
  * Data table with a keyboard-reachable open button in the first column. On narrow screens the
  * existing stylesheet turns each row into a card using data-label.
  *
  * Args: cols [{ label, render(row), num, cls, open }], rows, rowKey(row), onOpen(row), caption.
+ *   kind: object kind (or a function of the row) for the tile before the id in the open column.
+ *   menu: { name } adds the options menu: export CSV of the rows and columns shown, column chooser.
+ *   Headers sort the rows on screen (text, or numbers when the column is numeric).
  */
-export function dataTable({ cols, rows, rowKey, onOpen, caption, empty: emptyNode }) {
+export function dataTable({ cols, rows, rowKey, onOpen, caption, empty: emptyNode, kind = null, menu = null }) {
   if (!rows.length) return emptyNode ?? empty('Nothing here yet.');
-  const head = h('tr', {}, cols.map((c) => h('th', { scope: 'col', class: `${c.num ? 'num' : ''} ${c.cls ?? ''}`.trim() }, c.label)));
-  const body = rows.map((row) => {
+  const sortState = { col: -1, dir: 1 };
+  const table = h('table', { class: 'grid' });
+  const tbody = h('tbody', {});
+  const head = h('tr', {}, cols.map((c, i) => {
+    const th = h('th', { scope: 'col', class: `${c.num ? 'num' : ''} ${c.cls ?? ''} sortable`.trim(), 'data-col': i }, c.label, icon('sortdown'));
+    th.addEventListener('click', () => {
+      sortState.dir = sortState.col === i ? -sortState.dir : 1;
+      sortState.col = i;
+      const before = new Map(Array.from(tbody.children).map((tr) => [tr, tr.getBoundingClientRect().top]));
+      const items = Array.from(tbody.children).sort((x, y) => {
+        const a = sortValue(x.children[i]);
+        const b = sortValue(y.children[i]);
+        const order = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b));
+        return order * sortState.dir;
+      });
+      tbody.append(...items);
+      head.querySelectorAll('th').forEach((other) => other.removeAttribute('aria-sort'));
+      th.setAttribute('aria-sort', sortState.dir === 1 ? 'ascending' : 'descending');
+      th.replaceChildren(c.label, icon(sortState.dir === 1 ? 'sortup' : 'sortdown'));
+      if (!motionOff()) items.forEach((tr) => { const delta = before.get(tr) - tr.getBoundingClientRect().top; if (Math.abs(delta) > 1) play(tr, [{ transform: `translateY(${delta}px)` }, { transform: 'none' }]); });
+    });
+    return th;
+  }));
+  rows.forEach((row) => {
     const tr = h('tr', { class: 'grid__row', 'data-key': rowKey(row) });
     cols.forEach((c) => {
       const content = c.render(row);
@@ -187,14 +217,60 @@ export function dataTable({ cols, rows, rowKey, onOpen, caption, empty: emptyNod
       if (c.open && onOpen) {
         const button = h('button', { type: 'button', class: 'rowlink', 'data-rownav': '' }, content);
         button.addEventListener('click', (e) => { e.stopPropagation(); onOpen(row); });
-        cell.append(button);
+        const k = typeof kind === 'function' ? kind(row) : kind;
+        cell.append(k ? h('span', { class: 'cell-id' }, objTile(k, { size: 'xs' }), button) : button);
       } else append(cell, [content]);
       tr.append(cell);
     });
     if (onOpen) tr.addEventListener('click', (e) => { if (!e.target.closest('button, a, input, select, textarea')) onOpen(row); });
-    return tr;
+    tbody.append(tr);
   });
-  return h('div', { class: 'tablewrap' }, h('table', { class: 'grid' }, caption ? h('caption', { class: 'sr', text: caption }) : null, h('thead', {}, head), h('tbody', {}, body)));
+  table.append(caption ? h('caption', { class: 'sr', text: caption }) : null, h('thead', {}, head), tbody);
+  const wrap = h('div', { class: 'tablewrap' });
+  if (menu) wrap.append(tableBar(table, cols, menu));
+  wrap.append(table);
+  if (menu) applyHidden(table, menu.name, cols);
+  return wrap;
+}
+
+function applyHidden(table, name, cols) {
+  const hidden = hiddenColumns.get(name) ?? new Set();
+  table.querySelectorAll('tr').forEach((tr) => Array.from(tr.children).forEach((cell, i) => cell.classList.toggle('is-hidden-col', hidden.has(i) && i < cols.length)));
+}
+
+/** The "..." menu above a dominant table: row count, export of what is shown, column chooser. */
+function tableBar(table, cols, { name }) {
+  const panel = h('div', { class: 'optmenu__panel', role: 'menu', hidden: true });
+  const toggle = h('button', { type: 'button', class: 'iconbtn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': 'Table options', title: 'Table options' }, icon('more'));
+  const count = h('span', { class: 'tablebar__count', text: `${table.tBodies[0]?.rows.length ?? 0} rows` });
+  const exportCsv = () => {
+    const shown = Array.from(table.tHead.rows[0].cells).map((th, i) => (th.classList.contains('is-hidden-col') || cols[i].export === false ? -1 : i)).filter((i) => i >= 0);
+    const lines = [shown.map((i) => cols[i].label)];
+    Array.from(table.tBodies[0].rows).forEach((tr) => { if (!tr.hidden) lines.push(shown.map((i) => tr.cells[i].textContent.trim())); });
+    download(`${name}.csv`, toCsv(lines), 'text/csv');
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+  };
+  panel.append(
+    h('button', { type: 'button', class: 'optmenu__item', role: 'menuitem', on: { click: exportCsv } }, icon('download'), 'Export CSV (rows and columns shown)'),
+    h('p', { class: 'eyebrow optmenu__sep', text: 'Columns' }),
+    cols.map((c, i) => {
+      const box = h('input', { type: 'checkbox', checked: !(hiddenColumns.get(name)?.has(i)) });
+      box.addEventListener('change', () => {
+        const set = hiddenColumns.get(name) ?? new Set();
+        if (box.checked) set.delete(i); else set.add(i);
+        hiddenColumns.set(name, set);
+        applyHidden(table, name, cols);
+      });
+      return h('label', { class: 'optmenu__check' }, box, c.label);
+    }));
+  toggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  document.addEventListener('click', (event) => { if (!panel.hidden && !panel.contains(event.target)) { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); } });
+  return h('div', { class: 'tablebar' }, count, h('div', { class: 'optmenu' }, toggle, panel));
 }
 
 /** Previous/next controls. Returns an empty fragment when everything fits on one page. */

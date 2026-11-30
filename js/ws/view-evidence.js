@@ -54,12 +54,12 @@ export function renderEvidence(ctx, root) {
         ['List versions', pack.list_versions.map((v) => v.label).join(', ')],
         ['Pack digest', mono(pack.pack_digest)],
       ]),
-      h('p', { class: 'field__hint', text: 'Whole ledger segments are included unchanged, so each one still verifies exactly as signed. The tables are summaries that point back to receipt ids, and checking the pack re-derives each line from the receipts.' }),
+      h('p', { class: 'field__hint m-note', text: 'Whole ledger segments are included unchanged, so each one still verifies exactly as signed. The tables are summaries that point back to receipt ids, and checking the pack re-derives each line from the receipts.' }),
       h('div', { class: 'btnrow' },
         h('button', { type: 'button', class: 'btn btn--primary', id: 'ev-dl-json', disabled: !ws.can(ctx.userId, 'export'), title: roleReason(ws, ctx.userId, 'export') ?? undefined, on: { click: () => exportPack('json') } }, icon('download'), 'Download pack (JSON)'),
         h('button', { type: 'button', class: 'btn', id: 'ev-dl-html', disabled: !ws.can(ctx.userId, 'export'), title: roleReason(ws, ctx.userId, 'export') ?? undefined, on: { click: () => exportPack('html') } }, icon('download'), 'Download report (HTML, printable)'),
         h('button', { type: 'button', class: 'btn', on: { click: async () => { st.check = await ctx.measure.time('pack_verify', 'Evidence pack checked', () => verifyPack(st.pack), () => ({ receipts: st.pack.selection.count })); st.checkName = 'the pack you just built'; ctx.refresh(); } } }, 'Check this pack now')),
-      h('p', { class: 'field__hint', text: ws.can(ctx.userId, 'export') ? 'Downloading records an evidence_export receipt. Open the HTML file and use your browser\'s print command to save a PDF.' : 'Downloading records an evidence_export receipt, so it is not available to a read-only examiner. You can check this pack here without changing anything.' })));
+      h('p', { class: 'field__hint m-note', text: ws.can(ctx.userId, 'export') ? 'Downloading records an evidence_export receipt. Open the HTML file and use your browser\'s print command to save a PDF.' : 'Downloading records an evidence_export receipt, so it is not available to a read-only examiner. You can check this pack here without changing anything.' })));
   };
   const doBuild = async () => {
     st.error = '';
@@ -78,7 +78,7 @@ export function renderEvidence(ctx, root) {
   const build = h('button', { type: 'button', class: 'btn btn--primary', id: 'ev-build-btn', disabled: !ws.can(ctx.userId, 'open_pack'), on: { click: doBuild } }, 'Build pack');
 
   root.append(
-    card('Build an evidence pack', { id: 'ev-build' }, h('div', { class: 'cardbody' },
+    card('Build a pack', { id: 'ev-build' }, h('div', { class: 'cardbody' },
       h('fieldset', { class: 'scope' }, h('legend', { text: 'Scope' }), radio('range', 'Date range (UTC)'), radio('case', 'One case'), radio('all', 'Whole ledger')),
       h('div', { class: 'filters' }, field('From', from), field('To', to), field('Case', caseSel)), build, error), preview),
   );
@@ -95,7 +95,7 @@ export function renderEvidence(ctx, root) {
     ctx.refresh();
   });
   const checkBody = h('div', { class: 'cardbody' },
-    h('p', { class: 'field__hint', text: 'Choose a pack downloaded from this page. It is read in this browser, never uploaded. Each segment is run through the real verifier.' }),
+    h('p', { class: 'field__hint m-note', text: 'Choose a pack downloaded from this page. It is read in this browser, never uploaded. Each segment is run through the real verifier.' }),
     h('div', { class: 'toolbar' }, h('label', { class: 'btn', for: 'ev-file' }, icon('upload'), 'Choose a pack file'), file));
   if (st.check) {
     checkBody.append(h('div', { class: 'banner', 'data-state': st.check.ok ? 'pass' : 'fail', role: 'status' },
@@ -105,16 +105,18 @@ export function renderEvidence(ctx, root) {
   root.append(card('Check a pack', { id: 'ev-check' }, checkBody));
 
   // Instructions
-  root.append(card('Verify a pack offline', { id: 'ev-steps' }, h('div', { class: 'cardbody' },
+  const steps = card('Verify a pack offline', { id: 'ev-steps' }, h('div', { class: 'cardbody' },
     h('ol', { class: 'steps' }, VERIFY_STEPS.map((s) => h('li', { text: s }))),
     h('p', { class: 'field__hint', text: 'Command line, from a copy of this demo site (needs Node 20 or later, sends nothing anywhere):' }),
     h('pre', { class: 'rawjson', tabindex: '0', text: CLI_SNIPPET }),
-    h('p', { class: 'field__hint', text: 'A pack shows the receipts are unchanged since they were signed. It does not re-run the screening, and it cannot show that a dropped last receipt or an omitted segment existed; keep the head hash you saw at export to catch that.' }))));
+    h('p', { class: 'field__hint', text: 'A pack shows the receipts are unchanged since they were signed. It does not re-run the screening, and it cannot show that a dropped last receipt or an omitted segment existed; keep the head hash you saw at export to catch that.' })));
+  steps.classList.add('m-note');
+  root.append(steps);
 
   // Export history
   root.append(card('Exports from this session', { id: 'ev-history' }, dataTable({
-    caption: 'Exports', rows: [...ws.exports].reverse(), rowKey: (e) => e.receiptId,
-    empty: empty('Nothing has been exported yet.'),
+    caption: 'Exports', rows: [...ws.exports].reverse(), rowKey: (e) => e.receiptId, kind: 'pack', menu: { name: 'exports' },
+    empty: empty('No exports yet.', null, null, 'pack'),
     cols: [
       { label: `Time (${zoneName()})`, render: (e) => stampPrecise(e.ts) }, { label: 'By', render: (e) => ws.user(e.actor)?.name ?? e.actor },
       { label: 'Scope', render: (e) => (e.scope.type === 'range' ? `${e.scope.from} to ${e.scope.to}` : e.scope.type === 'case' ? e.scope.alertId : 'Whole ledger') },

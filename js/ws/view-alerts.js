@@ -8,7 +8,7 @@ import { matchIn } from './lists.js';
 import { ageLabel } from './metrics.js';
 import { applyBulk, planBulk } from './triage.js';
 
-const PAGE_DEFAULT = 25;
+const PAGE_DEFAULT = 14;
 const pageLen = () => pageSize(PAGE_DEFAULT);
 const st = { status: 'work', kind: 'all', assignee: 'any', q: '', sort: 'newest', page: 0, selected: new Set(), message: '' };
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
@@ -69,10 +69,10 @@ export function renderAlerts(ctx, root) {
     const shown = all.slice(st.page * pageLen(), (st.page + 1) * pageLen());
     clear(tableHost);
     tableHost.append(dataTable({
-      caption: 'Alerts', rows: shown, rowKey: (a) => a.id, onOpen: (a) => ctx.openAlert(a.id),
+      caption: 'Alerts', rows: shown, rowKey: (a) => a.id, onOpen: (a) => ctx.openAlert(a.id), kind: 'case', menu: { name: 'alerts' },
       empty: empty('No alerts match these filters.', ws.alerts.length ? 'Clear a filter to see more.' : 'Screen an address to create one.'),
       cols: [
-        { label: 'Select', cls: 'col-select', render: (a) => h('input', { type: 'checkbox', class: 'selbox', 'aria-label': `Select ${a.id}`, 'data-sel': a.id, checked: st.selected.has(a.id), on: { change: (e) => { toggleSel(a.id, e.target.checked); } } }) },
+        { label: 'Select', cls: 'col-select', export: false, render: (a) => h('input', { type: 'checkbox', class: 'selbox', 'aria-label': `Select ${a.id}`, 'data-sel': a.id, checked: st.selected.has(a.id), on: { change: (e) => { toggleSel(a.id, e.target.checked); } } }) },
         { label: 'Alert', open: true, render: (a) => a.id },
         { label: 'Age', render: (a) => ageLabel(a.createdAt, ctx.now()) },
         { label: 'Kind', render: (a) => KIND_LABELS[a.kind] },
@@ -122,7 +122,7 @@ export function renderAlerts(ctx, root) {
       btn('al-bulk-review', 'Start review', 'start_review', () => runBulk('start_review')),
       note, btn('al-bulk-clear', 'Propose clearance', 'propose_clear', () => runBulk('propose_clear', { note: note.value })),
       h('button', { type: 'button', class: 'linkbtn', on: { click: () => { st.selected.clear(); st.message = ''; drawTable(); } } }, 'Clear selection'),
-      h('p', { class: 'bulk__msg field__hint', id: 'al-bulk-msg', role: 'status', text: st.message || 'Clearing still needs a second approver.' }));
+      h('p', { class: 'bulk__msg field__hint', id: 'al-bulk-msg', role: 'status', text: st.message || 'Clearing needs a second approver.' }));
   }
   const foot = h('div', { class: 'card__foot' });
   tableHost.addEventListener('keydown', (event) => {

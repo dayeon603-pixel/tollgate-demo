@@ -1,12 +1,13 @@
 /** Receipt explorer (search, filter, detail with the real verifier) and the activity log. */
-import { card, clear, copyButton, dataTable, download, empty, field, h, icon, kv, mono, outcomeTag, pager, select, shortAddr, shortHash, stamp, stampPrecise } from './dom.js';
+import { card, clear, copyButton, dataTable, download, empty, field, h, icon, kv, mono, notify, outcomeTag, pager, select, shortAddr, shortHash, stamp, stampPrecise } from './dom.js';
 import { auditCsv, auditJson } from './api.js';
 import { pageSize } from './settings.js';
 import { zoneName } from './dom.js';
 import { actorName, describe, TYPE_GROUPS, TYPE_LABELS } from './describe.js';
 import { dayKey } from './util.js';
+import { slideUnderline } from './motion.js';
 
-const PAGE_DEFAULT = 40;
+const PAGE_DEFAULT = 14;
 const pageLen = () => pageSize(PAGE_DEFAULT);
 const st = { q: '', type: 'all', decision: 'all', version: 'all', from: '', to: '', page: 0 };
 const activity = { group: 'all', actor: 'all', page: 0 };
@@ -47,7 +48,7 @@ export function renderExplorer(ctx, root) {
   const { ws } = ctx;
   Object.assign(st, ctx.takeParams('explorer'));
   clear(root);
-  const q = h('input', { id: 'ex-q', class: 'input mono', type: 'search', 'data-search': '', autocomplete: 'off', spellcheck: 'false', placeholder: 'Address, tx hash, receipt, alert', value: st.q });
+  const q = h('input', { id: 'ex-q', class: 'input mono', type: 'search', 'data-search': '', autocomplete: 'off', spellcheck: 'false', placeholder: 'Address, tx, receipt, alert', value: st.q });
   const types = select('ex-type', [{ value: 'all', label: 'All types' }, ...Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label }))], st.type, (v) => { st.type = v; st.page = 0; draw(); });
   const decisions = select('ex-dec', [{ value: 'all', label: 'Any decision' }, ...['ALLOW', 'DENY', 'HOLD', 'REVIEW', 'RECORD'].map((value) => ({ value, label: value }))], st.decision, (v) => { st.decision = v; st.page = 0; draw(); });
   const versions = select('ex-ver', [{ value: 'all', label: 'Any list version' }, ...ws.versions.map((v) => ({ value: v.id, label: v.label }))], st.version, (v) => { st.version = v; st.page = 0; draw(); });
@@ -63,8 +64,8 @@ export function renderExplorer(ctx, root) {
     if (st.page * pageLen() >= rows.length) st.page = 0;
     clear(host);
     host.append(dataTable({
-      caption: 'Receipts', rows: rows.slice(st.page * pageLen(), (st.page + 1) * pageLen()), rowKey: (e) => e.receipt.receipt_id, onOpen: (e) => ctx.openReceipt(e.receipt.receipt_id),
-      empty: empty('No receipts match.', 'Try a shorter search or clear a filter.'),
+      caption: 'Receipts', rows: rows.slice(st.page * pageLen(), (st.page + 1) * pageLen()), rowKey: (e) => e.receipt.receipt_id, onOpen: (e) => ctx.openReceipt(e.receipt.receipt_id), kind: 'receipt', menu: { name: 'receipts' },
+      empty: empty('No receipts match.', 'Clear a filter.'),
       cols: [
         { label: 'Receipt', open: true, render: (e) => e.receipt.receipt_id.replace('rcpt:', '') },
         { label: `Time (${zoneName()})`, render: (e) => stamp(e.receipt.action.requested_at) },
@@ -75,7 +76,7 @@ export function renderExplorer(ctx, root) {
         { label: 'Segment', render: (e) => `${ws.ledger.segments[e.segment].id} #${e.receipt.seq}` },
       ],
     }), pager({ page: st.page, size: pageLen(), total: rows.length, onChange: (p) => { st.page = p; draw(); } }));
-    foot.textContent = `${rows.length} of ${ws.ledger.size} receipts match.`;
+    foot.textContent = `${rows.length} of ${ws.ledger.size}`;
   };
   const verifyHost = h('div', { role: 'status', 'aria-live': 'polite' });
   const verifyAll = h('button', { type: 'button', class: 'btn btn--primary', on: { click: async () => {
@@ -87,7 +88,7 @@ export function renderExplorer(ctx, root) {
     clear(verifyHost);
     verifyHost.append(h('div', { class: 'banner', 'data-state': result.ok ? 'pass' : 'fail' },
       h('span', { class: 'banner__lead' }, icon(result.ok ? 'shield' : 'back'), result.ok ? 'Every segment verified' : 'A segment failed'),
-      h('span', { class: 'banner__detail', text: `${ws.ledger.size} receipts in ${result.segments.length} segments, ${result.links.filter((l) => l.ok).length} of ${result.links.length} segment links intact. Checked in this browser with the same verifier as the Verify receipts page.` })));
+      h('span', { class: 'banner__detail', text: `${ws.ledger.size} receipts, ${result.segments.length} segments, ${result.links.filter((l) => l.ok).length} of ${result.links.length} links intact. Same verifier as Verify receipts.` })));
   } } }, 'Verify the whole ledger');
   root.append(
     card('Receipt explorer', { id: 'ex-title', actions: verifyAll },
@@ -107,26 +108,48 @@ export function receiptView(ctx, receiptId) {
   const p = receipt.action.params;
   const prev = receipt.seq > 0 ? segment.chain.receipts[receipt.seq - 1] : null;
   const next = ws.ledger.next(entry);
-  const body = h('div', { class: 'receipt' });
+  const body = h('div', { class: 'receipt insp' });
   const hashRow = (value) => h('span', { class: 'field__text' }, mono(value, 'hash'), copyButton(value, 'value'));
   const d = describe(ws, entry);
-  body.append(
-    h('p', { class: 'receipt__what', text: `${d.actor}: ${d.text}` }),
-    kv([
-      ['Type', TYPE_LABELS[receipt.action.type] ?? receipt.action.type], [`Time (${zoneName()})`, stampPrecise(receipt.action.requested_at)], ['Decision', receipt.verdict.decision],
-      ['List version', `${version.label} (${version.real ? 'OFAC snapshot' : 'demo reconstruction'}), digest ${shortHash(version.digest)}`],
-      ['Segment', `${segment.id}, position ${receipt.seq} of ${segment.chain.receipts.length}`],
-    ]),
-    h('h3', { text: 'What was recorded' }),
-    kv(Object.entries(p).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)])),
-    h('h3', { text: 'Signature and chain' }),
-    kv([
-      ['Signer (public key)', hashRow(receipt.verdict.authorizer_id)], ['Signature (Ed25519)', hashRow(receipt.verdict.signature)],
-      ['Action digest', hashRow(receipt.verdict.action_digest)], ['This receipt hash', hashRow(receipt.this_hash)],
-      ['Previous hash', prev ? h('span', { class: 'field__text' }, mono(receipt.prev_hash, 'hash'), h('button', { type: 'button', class: 'linkbtn', on: { click: () => ctx.openReceipt(prev.receipt_id) } }, 'open')) : mono(`${receipt.prev_hash.slice(0, 16)}… (start of segment)`)],
-      ['Next receipt', next ? h('button', { type: 'button', class: 'linkbtn mono', on: { click: () => ctx.openReceipt(next.receipt.receipt_id) } }, next.receipt.receipt_id.replace('rcpt:', '')) : 'None yet (this is the segment head)'],
-    ]),
-  );
+  const panes = {
+    receipt: h('div', { class: 'insp__pane', role: 'tabpanel' },
+      h('p', { class: 'receipt__what', text: `${d.actor}: ${d.text}` }),
+      kv([
+        ['Type', TYPE_LABELS[receipt.action.type] ?? receipt.action.type], [`Time (${zoneName()})`, stampPrecise(receipt.action.requested_at)], ['Decision', receipt.verdict.decision],
+        ['List version', `${version.label} (${version.real ? 'OFAC snapshot' : 'demo'}), ${shortHash(version.digest)}`],
+      ]),
+      h('h3', { text: 'Recorded' }),
+      kv(Object.entries(p).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)]))),
+    chain: h('div', { class: 'insp__pane', role: 'tabpanel', hidden: true },
+      kv([
+        ['Segment', `${segment.id}, ${receipt.seq} of ${segment.chain.receipts.length}`],
+        ['This receipt hash', hashRow(receipt.this_hash)],
+        ['Previous hash', prev ? h('span', { class: 'field__text' }, mono(receipt.prev_hash, 'hash'), h('button', { type: 'button', class: 'linkbtn', on: { click: () => ctx.openReceipt(prev.receipt_id) } }, 'open')) : mono(`${receipt.prev_hash.slice(0, 16)}… (segment start)`)],
+        ['Next receipt', next ? h('button', { type: 'button', class: 'linkbtn mono', on: { click: () => ctx.openReceipt(next.receipt.receipt_id) } }, next.receipt.receipt_id.replace('rcpt:', '')) : 'None yet (segment head)'],
+      ])),
+    seal: h('div', { class: 'insp__pane', role: 'tabpanel', hidden: true },
+      kv([['Signer (public key)', hashRow(receipt.verdict.authorizer_id)], ['Signature (Ed25519)', hashRow(receipt.verdict.signature)], ['Action digest', hashRow(receipt.verdict.action_digest)]]),
+      h('p', { class: 'field__hint', text: 'The demo key is public, so it does not show who signed.' })),
+    raw: h('div', { class: 'insp__pane', role: 'tabpanel', hidden: true }, h('pre', { class: 'rawjson', tabindex: '0', text: JSON.stringify(receipt, null, 2) })),
+  };
+  const tabNames = { receipt: 'Receipt', chain: 'Chain', seal: 'Seal', raw: 'Raw' };
+  const tablist = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Receipt views' });
+  const pick = (id, focus = false) => {
+    Object.entries(panes).forEach(([key, pane]) => { pane.hidden = key !== id; });
+    tablist.querySelectorAll('[role=tab]').forEach((tab) => { const on = tab.dataset.tab === id; tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; if (on && focus) tab.focus(); });
+    slideUnderline(tablist);
+  };
+  Object.entries(tabNames).forEach(([id, label]) => {
+    const tab = h('button', { type: 'button', class: 'tab', role: 'tab', 'data-tab': id, 'aria-selected': String(id === 'receipt'), tabindex: id === 'receipt' ? 0 : -1, on: { click: () => pick(id) } }, label);
+    tab.addEventListener('keydown', (event) => {
+      const ids = Object.keys(tabNames);
+      const at = ids.indexOf(id);
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); pick(ids[(at + (event.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length], true); }
+    });
+    tablist.append(tab);
+  });
+  body.append(tablist, ...Object.values(panes));
+  requestAnimationFrame(() => slideUnderline(tablist));
   const result = h('div', { role: 'status', 'aria-live': 'polite' });
   const verify = h('button', { type: 'button', class: 'btn btn--primary', on: { click: async () => {
     verify.disabled = true;
@@ -146,9 +169,12 @@ export function receiptView(ctx, receiptId) {
       h('ul', { class: 'pchecks' }, mine.checks.map((c) => h('li', { class: 'pcheck', 'data-ok': String(c.ok) }, h('span', { class: 'pcheck__mark', text: c.ok ? 'Pass' : 'Fail' }), h('span', { class: 'pcheck__body', text: CHECK_LABELS[c.id] ?? c.id })))),
       h('p', { class: 'field__hint', text: 'This shows the receipt is unchanged since it was signed. It does not re-run the screening. The demo key is public, so it says nothing about who signed.' }));
   } } }, icon('shield'), 'Verify this receipt');
-  body.append(h('h3', { text: 'Verify' }), h('div', { class: 'btnrow' }, verify,
-    h('button', { type: 'button', class: 'btn', on: { click: () => ctx.openInVerifier(ws.ledger.segmentText(entry.segment)) } }, 'Open the segment in the verifier page')), result,
-    h('details', { class: 'chart__table' }, h('summary', { text: 'Raw receipt JSON' }), h('pre', { class: 'rawjson', tabindex: '0', text: JSON.stringify(receipt, null, 2) })));
+  body.append(h('div', { class: 'insp__status' }, result), h('div', { class: 'insp__foot' }, verify,
+    h('button', { type: 'button', class: 'btn', on: { click: async () => {
+      try { await navigator.clipboard.writeText(receipt.receipt_id.replace('rcpt:', '')); notify('Copied receipt id'); } catch (error) { if (!(error instanceof DOMException)) throw error; notify('Could not copy the id', 'bad'); }
+    } } }, icon('copy'), 'Copy id'),
+    h('button', { type: 'button', class: 'btn', on: { click: () => ctx.go('explorer', { q: receipt.receipt_id.replace('rcpt:', '') }) } }, icon('search'), 'Open in explorer'),
+    h('button', { type: 'button', class: 'btn', on: { click: () => ctx.openInVerifier(ws.ledger.segmentText(entry.segment)) } }, 'Open in the verifier page')));
   return body;
 }
 
@@ -168,9 +194,9 @@ export function renderActivity(ctx, root) {
       const actor = e.receipt.action.params.actor ?? 'system';
       return activity.actor === 'all' || actor === activity.actor;
     }).reverse();
-    if (activity.page * 40 >= rows.length) activity.page = 0;
+    if (activity.page * pageLen() >= rows.length) activity.page = 0;
     host.append(dataTable({
-      caption: 'Activity log', rows: rows.slice(activity.page * 40, (activity.page + 1) * 40), rowKey: (e) => e.receipt.receipt_id, onOpen: (e) => ctx.openReceipt(e.receipt.receipt_id),
+      caption: 'Activity log', rows: rows.slice(activity.page * pageLen(), (activity.page + 1) * pageLen()), rowKey: (e) => e.receipt.receipt_id, onOpen: (e) => ctx.openReceipt(e.receipt.receipt_id), kind: 'receipt', menu: { name: 'activity-log' },
       empty: empty('No activity matches.'),
       cols: [
         { label: `Time (${zoneName()})`, render: (e) => stamp(e.receipt.action.requested_at) },
@@ -178,7 +204,7 @@ export function renderActivity(ctx, root) {
         { label: 'What', cls: 'wrap', render: (e) => describe(ws, e).text },
         { label: 'Receipt', open: true, render: (e) => e.receipt.receipt_id.replace('rcpt:', '') },
       ],
-    }), pager({ page: activity.page, size: 40, total: rows.length, onChange: (p) => { activity.page = p; draw(); } }));
+    }), pager({ page: activity.page, size: pageLen(), total: rows.length, onChange: (p) => { activity.page = p; draw(); } }));
   };
   root.append(
     card('Activity log', { id: 'ac-title', sub: 'Every entry is a signed receipt in one hash chain. The exports carry prev_hash and this_hash for each receipt, and the JSON export holds the full receipts so anyone can re-check them.', actions: h('div', { class: 'btnrow' },

@@ -66,7 +66,7 @@ export function renderScreening(ctx, root) {
   });
   const example = ws.inForce ? [...ws.inForce.byAddress.values()].map((e) => e[0].address).find((a) => a.startsWith('0x')) : '';
   const trylink = h('p', { class: 'screen__try' }, 'Try a listed address: ', h('button', { type: 'button', class: 'linkbtn mono', on: { click: () => { address.value = example; address.focus(); } } }, example));
-  root.append(card('Screen one address', { id: 'sc-single', sub: `Exact match against ${ws.inForce.label}, ignoring case` }, h('div', { class: 'cardbody' }, form, trylink, resultBox)));
+  root.append(card('Screen one address', { id: 'sc-single' }, h('div', { class: 'cardbody' }, form, trylink, resultBox, h('p', { class: 'm-note', text: `Exact match against ${ws.inForce.label}, ignoring case. No name matching.` }))));
   showSingle();
   if (st.focus) { st.focus = false; address.focus(); }
 
@@ -135,8 +135,8 @@ export function renderScreening(ctx, root) {
     drawResults();
     if (results.some((r) => r.alertId)) ctx.toast('Alerts were created for hits and holds.');
   });
-  root.append(card('Batch screening', { id: 'bt-title', sub: `Up to ${MAX_BATCH_ROWS} rows` }, h('div', { class: 'cardbody' },
-    h('p', { id: 'bt-hint', class: 'field__hint', text: 'Paste CSV or upload a file. Columns: address, amount_usd, tx_hash, originator_present (yes or no). A header row is optional. Each valid row gets its own signed receipt. Nothing is uploaded.' }),
+  root.append(card('Batch screening', { id: 'bt-title', sub: `${MAX_BATCH_ROWS} rows max` }, h('div', { class: 'cardbody' },
+    h('p', { id: 'bt-hint', class: 'field__hint', text: 'Columns: address, amount_usd, tx_hash, originator_present (yes or no).' }), h('p', { class: 'm-note', text: 'Paste CSV or upload a file. A header row is optional. Each valid row gets its own signed receipt. Nothing is uploaded.' }),
     h('div', { class: 'fieldbox' }, h('label', { for: 'bt-text', text: 'Addresses or transactions' }), text),
     h('div', { class: 'toolbar' }, run,
       h('label', { class: 'btn', for: 'bt-file' }, icon('upload'), 'Upload CSV'), file,
@@ -146,8 +146,8 @@ export function renderScreening(ctx, root) {
 
   // Recent screenings
   const recent = ws.txs.slice(-12).reverse();
-  root.append(card('Latest screenings', { id: 'sc-recent' }, dataTable({
-    caption: 'Latest screenings', rows: recent, rowKey: (t) => t.id, onOpen: (t) => ctx.openReceipt(t.receiptId),
+  root.append(card('Latest screenings', { id: 'sc-recent', sub: 'Demo data' }, dataTable({
+    caption: 'Latest screenings', rows: recent, rowKey: (t) => t.id, onOpen: (t) => ctx.openReceipt(t.receiptId), kind: 'address', menu: { name: 'latest-screenings' },
     cols: [
       { label: 'Payment', open: true, render: (t) => t.id }, { label: `Time (${zoneName()})`, render: (t) => stamp(t.ts) },
       { label: 'Address', render: (t) => mono(shortAddr(t.address)) }, { label: 'Amount', num: true, render: (t) => money(t.amountUsd) },

@@ -33,18 +33,18 @@ export function renderLists(ctx, root) {
   const meta = ws.list;
     // Versions table
   const hist = (v) => ws.listHistory.find((e) => e.versionId === v.id);
-  root.append(card('List versions', { id: 'ls-versions', sub: 'v3 is the bundled OFAC snapshot. v1 and v2 are demo reconstructions.' }, dataTable({
-    caption: 'List versions', rows: ws.versions, rowKey: (v) => v.id,
+  root.append(card('List versions', { id: 'ls-versions' }, dataTable({
+    caption: 'List versions', rows: ws.versions, rowKey: (v) => v.id, kind: 'list', menu: { name: 'list-versions' },
     cols: [
-      { label: 'Version', render: (v) => h('strong', { text: v.label }) },
+      { label: 'Version', open: true, render: (v) => v.label },
       { label: 'State', render: (v) => (v.id === now.id ? h('span', { class: 'chip chip--good', text: 'In force' }) : hist(v) ? h('span', { class: 'chip chip--neutral', text: 'Superseded' }) : h('span', { class: 'chip chip--warn', text: 'Update available' })) },
       { label: 'Addresses', num: true, render: (v) => v.addressCount },
       { label: 'Digest (SHA-256)', render: (v) => mono(`${v.digest.slice(0, 16)}…`) },
       { label: 'Published', render: (v) => (v.real ? v.publishDate : 'demo') },
       { label: `In force from (${zoneName()})`, render: (v) => (hist(v) ? stamp(hist(v).from) : '') },
-      { label: 'Source', cls: 'wrap', render: (v) => (v.real ? 'Bundled OFAC snapshot' : 'Demo reconstruction') },
+      { label: 'Source', cls: 'wrap', render: (v) => (v.real ? 'OFAC snapshot' : 'Demo') },
     ],
-  })));
+  }), h('p', { class: 'm-note', text: 'Version 3 is the bundled OFAC snapshot. Versions 1 and 2 are demo reconstructions.' })));
 
   // Update panel
   const updateBody = h('div', { class: 'cardbody' });
@@ -52,12 +52,12 @@ export function renderLists(ctx, root) {
     const plan = ws.planUpdate(pending);
     const watchChanges = plan.watchHits.length;
     updateBody.append(
-      h('p', {}, h('strong', { text: `${pending.label} is available. ` }), pending.real ? `It is the OFAC snapshot published ${pending.publishDate}.` : 'It is a demo version.'),
+      h('p', {}, h('strong', { text: `${pending.label} available` }), pending.real ? `, OFAC snapshot ${pending.publishDate}` : ', demo version'),
       kv([
-        ['Entries added', `${plan.diff.added.length}`], ['Entries removed', `${plan.diff.removed.length}`],
-        ['Previously screened addresses that would become hits', `${plan.newHits.length}${plan.newHits.length ? ` (${plan.newHits.reduce((s, x) => s + x.txs.length, 0)} payments, ${money(plan.newHits.reduce((s, x) => s + x.txs.reduce((a, t) => a + (t.amountUsd ?? 0), 0), 0))})` : ''}`],
-        ['Watchlist entries that would hit', String(watchChanges)],
-        ['Open alerts whose entry would be removed', String(plan.removedWithOpenAlerts.length)],
+        ['Added', `${plan.diff.added.length}`], ['Removed', `${plan.diff.removed.length}`],
+        ['New hits', `${plan.newHits.length}${plan.newHits.length ? ` (${plan.newHits.reduce((s, x) => s + x.txs.length, 0)} payments, ${money(plan.newHits.reduce((s, x) => s + x.txs.reduce((a, t) => a + (t.amountUsd ?? 0), 0), 0))})` : ''}`],
+        ['Watchlist hits', String(watchChanges)],
+        ['Open alerts losing entry', String(plan.removedWithOpenAlerts.length)],
       ]),
       plan.newHits.length ? dataTable({
         caption: 'Lookback preview', rows: plan.newHits, rowKey: (x) => x.address,
@@ -76,10 +76,10 @@ export function renderLists(ctx, root) {
           const r = await ctx.run({ op: 'listUpdate', actor: ctx.userId, toVersionId: pending.id });
           if (r.ok) ctx.toast(`${pending.label} applied. ${r.result.record.newHits.length} lookback hits, ${r.result.record.watchHits.length} watchlist hits. Receipts signed.`);
         } },
-      }, 'Apply update and re-screen'), h('p', { class: 'field__hint', text: 'Applying records a list_update receipt, opens a new ledger segment for the new version, re-screens earlier payments and the watchlist, and raises alerts for new hits. Nothing is blocked retroactively; your system acts on the alerts.' })),
+      }, 'Apply update and re-screen'), h('p', { class: 'field__hint m-note', text: 'Applying records a list_update receipt, opens a new ledger segment for the new version, re-screens earlier payments and the watchlist, and raises alerts for new hits. Nothing is blocked retroactively; your system acts on the alerts.' })),
     );
   } else {
-    updateBody.append(h('p', { text: 'The newest bundled version is in force. There is nothing to apply.' }));
+    updateBody.append(h('p', { text: 'Newest version in force. Nothing to apply.' }));
   }
   root.append(card('List update and lookback', { id: 'ls-update' }, updateBody));
 
@@ -114,9 +114,10 @@ export function renderLists(ctx, root) {
     const added = keep(diff.added);
     const removed = keep(diff.removed);
     diffHost.append(
-      h('p', { class: 'diffsum', role: 'status' }, h('strong', { text: `${diff.added.length} added` }), ', ', h('strong', { text: `${diff.removed.length} removed` }), ` going from ${from.label} to ${to.label}.`, from.id === to.id ? ' Pick two different versions.' : '', diff.removed.some((r) => r.entries[0].synthetic) || diff.added.some((r) => r.entries[0].synthetic) ? ` Entries named "${SYNTHETIC_NAME.split(' (')[0]}" are synthetic.` : ''),
-      h('h3', { text: `Added (${added.length})` }), diffTable(added, 'Added entries'),
-      h('h3', { text: `Removed (${removed.length})` }), diffTable(removed, 'Removed entries'));
+      h('p', { class: 'diffsum', role: 'status' }, h('strong', { text: `${diff.added.length} added` }), ', ', h('strong', { text: `${diff.removed.length} removed` }), `, ${from.label} to ${to.label}.`, from.id === to.id ? ' Pick two different versions.' : ''),
+      diff.removed.some((r) => r.entries[0].synthetic) || diff.added.some((r) => r.entries[0].synthetic) ? h('p', { class: 'm-note', text: `Entries named "${SYNTHETIC_NAME.split(' (')[0]}" are synthetic.` }) : null,
+      h('details', { class: 'fold' }, h('summary', { text: `Added (${added.length})` }), diffTable(added, 'Added entries')),
+      h('details', { class: 'fold' }, h('summary', { text: `Removed (${removed.length})` }), diffTable(removed, 'Removed entries')));
   };
   const fromSel = select('ls-from', options, diffState.from, (v) => { diffState.from = v; draw(); });
   const toSel = select('ls-to', options, diffState.to, (v) => { diffState.to = v; draw(); });
@@ -127,12 +128,14 @@ export function renderLists(ctx, root) {
 
   // Provenance
   const full = ws.versions.at(-1);
-  root.append(card('Provenance of the bundled snapshot', { id: 'ls-prov' }, h('div', { class: 'cardbody' }, kv([
+  const prov = card('Provenance of the bundled snapshot', { id: 'ls-prov' }, h('div', { class: 'cardbody' }, kv([
     ['Source', ctx.listMeta.source], ['Publish date', ctx.listMeta.publish_date], ['Fetched', ctx.listMeta.fetched_at],
     ['Raw SDN.XML SHA-256', h('span', { class: 'field__text' }, mono(ctx.listMeta.raw_sha256), copyButton(ctx.listMeta.raw_sha256, 'raw digest'))],
     ['List digest', h('span', { class: 'field__text' }, mono(full.digest), copyButton(full.digest, 'list digest'))],
     ['Addresses', `${ctx.listMeta.address_count} (from ${ctx.listMeta.record_count} SDN records)`],
-  ]))));
+  ])));
+  prov.classList.add('m-note');
+  root.append(prov);
   void icon;
 }
 
