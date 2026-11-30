@@ -57,7 +57,7 @@ def fresh(page: Page, base: str, theme: str = "dark") -> None:
     page.goto(urljoin(base, "app.html#dashboard"))
     page.evaluate("t => { localStorage.clear(); localStorage.setItem('tollgate-demo-prefs-v1', JSON.stringify({user: 'analyst-a', theme: t})); }", theme)
     page.reload()
-    page.wait_for_selector("#ws-view-dashboard .kpis", timeout=15000)
+    page.wait_for_selector("#ws-view-dashboard .rec", timeout=15000)
 
 
 def overflow(page: Page) -> int:
@@ -97,7 +97,7 @@ def main(base: str, shots: Path) -> int:
         page.screenshot(path=str(shots / "signin_desktop.png"), full_page=True)
         page.check("#su-admin-d")
         page.click("#signin-go")
-        page.wait_for_selector("#ws-view-dashboard .kpis", timeout=15000)
+        page.wait_for_selector("#ws-view-dashboard .rec", timeout=15000)
         expect(page.url.endswith("app.html#dashboard"), "signin: opens the workspace")
         expect(page.input_value("#ws-user") == "admin-d", "signin: workspace acts as the chosen user")
         page.goto(urljoin(base, "index.html"))

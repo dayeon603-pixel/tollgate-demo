@@ -1,6 +1,9 @@
 """Browser check of the analyst workspace (Playwright, headless Chromium).
 
-Usage: python3 tests/e2e_workspace.py <base-url-ending-in-slash> <screenshot-dir>
+Usage: python3 tests/e2e_workspace.py <base-url-ending-in-slash> <screenshot-dir> [--reduced-motion]
+
+With --reduced-motion every browser context emulates prefers-reduced-motion: reduce, and the run also
+checks that no animation is running after a route change.
 
 Walks the main flows as a visitor would: four-eyes clearing with two users, receipt verification
 with the real verifier, batch screening and export, the list update with lookback, evidence pack
@@ -24,6 +27,8 @@ ROUTES = ["dashboard", "alerts", "screening", "monitoring", "lists", "explorer",
 DESKTOP = {"width": 1280, "height": 800}
 PHONE = {"width": 390, "height": 844}
 failures: list[str] = []
+REDUCED = "--reduced-motion" in sys.argv
+MOTION = "reduce" if REDUCED else "no-preference"
 
 
 def expect(cond: bool, what: str) -> None:
@@ -45,6 +50,53 @@ def ready(page: Page, route: str) -> None:
     page.wait_for_selector(f"#ws-view-{route} .card, #ws-view-{route} .banner", timeout=10000)
 
 
+RUNNING_ANIMATIONS = "() => document.getAnimations().filter((a) => a.playState === 'running').length"
+
+
+def shell_checks(page: Page) -> None:
+    """Command palette, inspector, sliding tab underline, and that motion off means no running animation."""
+    ready(page, "explorer")
+    page.keyboard.press("Meta+k")
+    page.wait_for_selector("#tg-palette[open]")
+    expect(page.locator("#tg-palette-q").evaluate("(el) => document.activeElement === el"), "palette: opens on Meta+K with the field focused")
+    expect(page.locator("#tg-palette .palette__item").count() >= 10, "palette: lists the routes under Go to")
+    page.fill("#tg-palette-q", "alerts")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    page.wait_for_function("() => location.hash === '#alerts'")
+    expect(not page.locator("#tg-palette").evaluate("(el) => el.open"), "palette: Enter goes to the chosen route and closes it")
+    page.keyboard.press("Meta+k")
+    page.wait_for_selector("#tg-palette[open]")
+    page.keyboard.press("Escape")
+    page.wait_for_function("() => !document.getElementById('tg-palette').open")
+    expect(True, "palette: Escape closes it")
+    ready(page, "explorer")
+    page.locator("#ws-view-explorer button.rowlink").first.click()
+    page.wait_for_selector("#ws-drawer[open] .receipt")
+    expect(page.locator("#ws-drawer .otile").count() >= 1 and page.locator("#ws-drawer .mark").count() == 1, "inspector: head shows the object badge and the timeline mark")
+    bar = page.locator("#ws-drawer .tabbar")
+    page.wait_for_function("() => document.querySelector('#ws-drawer .tabbar')?.dataset.x !== undefined")
+    first_x = float(bar.get_attribute("data-x"))
+    page.click("#ws-drawer [role=tab][data-tab=raw]")
+    page.wait_for_function("x => Number(document.querySelector('#ws-drawer .tabbar').dataset.x) !== x", arg=first_x)
+    expect(float(bar.get_attribute("data-x")) > first_x, "inspector: the tab underline moved to the Raw tab")
+    expect("receipt_id" in page.inner_text("#ws-drawer .rawjson"), "inspector: Raw tab shows the receipt JSON")
+    page.keyboard.press("Escape")
+    page.wait_for_function("() => !document.getElementById('ws-drawer').open")
+    expect(True, "inspector: Escape closes it")
+    # Motion off: after a route change nothing is animating.
+    page.evaluate("() => { document.documentElement.dataset.motion = 'off'; }")
+    ready(page, "dashboard")
+    page.wait_for_timeout(450)
+    expect(page.evaluate(RUNNING_ANIMATIONS) == 0, 'motion: data-motion="off" leaves no running animation after a route change')
+    expect(page.evaluate("() => document.getAnimations().length") == 0, 'motion: getAnimations() is empty with data-motion="off"')
+    page.evaluate("() => { document.documentElement.dataset.motion = 'auto'; }")
+    if REDUCED:
+        ready(page, "alerts")
+        page.wait_for_timeout(450)
+        expect(page.evaluate(RUNNING_ANIMATIONS) == 0, "motion: prefers-reduced-motion leaves no running animation after a route change")
+
+
 def main(base: str, shots: Path) -> int:
     shots.mkdir(parents=True, exist_ok=True)
     origin = f"{urlparse(base).scheme}://{urlparse(base).netloc}"
@@ -54,7 +106,7 @@ def main(base: str, shots: Path) -> int:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         rpc_fixture.patch(browser)
-        ctx = browser.new_context(viewport=DESKTOP, accept_downloads=True)
+        ctx = browser.new_context(viewport=DESKTOP, accept_downloads=True, reduced_motion=MOTION)
         page = ctx.new_page()
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -70,7 +122,7 @@ def main(base: str, shots: Path) -> int:
             for route in ROUTES:
                 ready(page, route)
                 expect(page.locator(f"#ws-view-{route}").inner_text().strip() != "", f"{theme} {route}: has content")
-                expect(page.locator(".demo-badge").is_visible() and "sample data" in page.locator(".demo-badge").inner_text(), f"{theme} {route}: demo label visible")
+                expect(page.locator(".demo-badge").is_visible() and "Demo workspace" in page.locator(".demo-badge").inner_text() and "Demo data" in page.locator("#sb-kind").inner_text(), f"{theme} {route}: demo labels visible (badge and status bar)")
                 page.screenshot(path=str(shots / f"{route}_{theme}.png"), full_page=True)
                 unnamed = page.evaluate(
                     "() => Array.from(document.querySelectorAll(`#ws-view-${location.hash.slice(1)} input, #ws-view-${location.hash.slice(1)} select, #ws-view-${location.hash.slice(1)} textarea`))"
@@ -210,19 +262,22 @@ def main(base: str, shots: Path) -> int:
         page.wait_for_function("() => document.getElementById('tg-result').dataset.state === 'pass'")
         expect(True, "verify receipts: sample still passes")
 
+        # 9b. Shell: command palette, inspector, tab underline, motion off.
+        shell_checks(page)
+
         # 10. Storage blocked: the page still works.
         ctx.close()
-        ctx = browser.new_context(viewport=DESKTOP)
+        ctx = browser.new_context(viewport=DESKTOP, reduced_motion=MOTION)
         ctx.add_init_script("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } })")
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(app + "#dashboard")
-        page.wait_for_selector("#ws-view-dashboard .kpis")
+        page.wait_for_selector("#ws-view-dashboard .rec")
         expect(True, "storage blocked: dashboard still renders")
 
         # 11. Phone width.
         ctx.close()
-        ctx = browser.new_context(viewport=PHONE)
+        ctx = browser.new_context(viewport=PHONE, reduced_motion=MOTION)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(app + "#dashboard")
@@ -236,7 +291,7 @@ def main(base: str, shots: Path) -> int:
         # 12. Time ranges on the dashboard: every button, at desktop and phone width.
         ctx.close()
         for label, size in (("1440", {"width": 1440, "height": 900}), ("390", PHONE)):
-            ctx = browser.new_context(viewport=size)
+            ctx = browser.new_context(viewport=size, reduced_motion=MOTION)
             page = ctx.new_page()
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -244,11 +299,11 @@ def main(base: str, shots: Path) -> int:
             page.wait_for_selector("#dash-range-1M")
             expect(page.get_attribute("#dash-range-1M", "aria-checked") == "true", f"ranges {label}: 1M is the default")
             expect(page.get_attribute("#ws-view-dashboard .seg--radio", "role") == "radiogroup", f"ranges {label}: a radiogroup")
-            expect("Screened, 30 days" in page.inner_text("#ws-view-dashboard .kpis"), f"ranges {label}: 1M keeps the 30-day tile")
+            expect("Screened, 30 days" in page.inner_text("#ws-view-dashboard .rec"), f"ranges {label}: 1M keeps the 30-day tile")
             for key, window, bars in (("1D", "24 hours", 24), ("1W", "7 days", 28), ("1M", "30 days", 30), ("3M", "3 months", 13), ("6M", "6 months", 26), ("1Y", "1 year", 12), ("3Y", "3 years", 36)):
                 page.click(f"#dash-range-{key}")
                 page.wait_for_function("k => document.querySelector(`#dash-range-${k}`)?.getAttribute('aria-checked') === 'true'", arg=key)
-                expect(f"Screened, {window}" in page.inner_text("#ws-view-dashboard .kpis"), f"ranges {label} {key}: tile says {window}")
+                expect(f"Screened, {window}" in page.inner_text("#ws-view-dashboard .rec"), f"ranges {label} {key}: tile says {window}")
                 page.wait_for_function("() => { const el = document.querySelector('#dash-volume .tchart__canvas'); return el && window.echarts && echarts.getInstanceByDom(el); }")
                 points = page.evaluate("() => echarts.getInstanceByDom(document.querySelector('#dash-volume .tchart__canvas')).getOption().xAxis[0].data.length")
                 expect(points == bars, f"ranges {label} {key}: {bars} buckets drawn ({points})")
@@ -283,6 +338,7 @@ def main(base: str, shots: Path) -> int:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    if len(sys.argv) != 3:
-        sys.exit("usage: e2e_workspace.py <base-url/> <screenshot-dir>")
-    sys.exit(main(sys.argv[1], Path(sys.argv[2])))
+    positional = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(positional) != 2:
+        sys.exit("usage: e2e_workspace.py <base-url/> <screenshot-dir> [--reduced-motion]")
+    sys.exit(main(positional[0], Path(positional[1])))

@@ -57,7 +57,7 @@ def open_app(browser: Browser, base: str, size: tuple[int, int], prefs: dict | N
     page.goto(urljoin(base, "app.html#dashboard"))
     page.evaluate("p => { localStorage.clear(); localStorage.setItem(arguments[0], JSON.stringify(p)); }".replace("arguments[0]", json.dumps(PREFS_KEY)), {"user": "analyst-a", **(prefs or {})})
     page.reload()
-    page.wait_for_selector("#ws-view-dashboard .kpis", timeout=15000)
+    page.wait_for_selector("#ws-view-dashboard .rec", timeout=15000)
     return page
 
 
