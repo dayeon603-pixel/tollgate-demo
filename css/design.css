@@ -360,3 +360,22 @@ body[data-route='dashboard'] .top { padding-bottom: 14px; margin-bottom: -2px; b
 .fold > summary::before { content: ''; width: 6px; height: 6px; border-right: 1.5px solid var(--faint); border-bottom: 1.5px solid var(--faint); transform: rotate(-45deg); transition: transform var(--t) var(--ease); }
 .fold[open] > summary::before { transform: rotate(45deg); }
 .methods__body .card { box-shadow: none; }
+
+/* Record header: the secondary figure sits on its own dim 12 px line, so no field wraps */
+.rec dd { display: flex; flex-direction: column; gap: 0; white-space: nowrap; }
+.rec dd small { display: block; margin: 0; font-size: 12px; line-height: 18px; }
+.rec dd > span { font-size: 14px; font-weight: 500; }
+/* Figures stay at 20 px or below outside the hero */
+.chainhero__nums dd, .compound__value { font-size: 20px; line-height: 28px; font-weight: 600; }
+/* Needs attention: 36 px rows */
+.attn { margin: 0; padding: 0; list-style: none; }
+.attn .attnrow { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.attn .attnrow:last-child { border-bottom: 0; }
+.attn .attnrow a { color: var(--ink); font-weight: 500; text-decoration: none; }
+.attn .attnrow a:hover { text-decoration: underline; }
+.attn .attnrow__detail { margin-left: auto; color: var(--dim); font-size: 12.5px; }
+.attn .attnrow__tag--info { color: var(--info); background: var(--info-bg); border-color: transparent; }
+.grid__row[data-active='true'] td { background: var(--selected); }
+.grid__row[data-active='true'] td:first-child { box-shadow: inset 2px 0 0 var(--brand); }
+.attn .attnrow__tag--bad { color: var(--bad); background: var(--bad-bg); border-color: var(--bad-line); }
+.attn .attnrow__tag--warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); }

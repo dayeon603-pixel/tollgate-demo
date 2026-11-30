@@ -113,7 +113,8 @@ export async function initWorkspace({ openInVerifier }) {
     clear(dlgKind).append(objTile(top.kind ?? 'receipt', { size: 'md' }));
     clear(dlgMark).append(mark(16, { animate: !dlg.open }));
     dlgBody.scrollTop = scroll;
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) dlg.show();
+    markActive(top.key);
     if (top.fresh !== false) inspectorIn(dlg);
   };
   const openDrawer = (entry, { push = false } = {}) => {
@@ -123,8 +124,15 @@ export async function initWorkspace({ openInVerifier }) {
   };
   dlgBack.addEventListener('click', () => { drawerStack.pop(); drawCurrent(); });
   $('ws-drawer-close').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('close', () => { drawerStack = []; });
-  dlg.addEventListener('click', (event) => { if (event.target === dlg) dlg.close(); });
+  // The inspector is a non-modal panel: the page behind stays scrollable and clickable. The row that opened it is marked.
+  const markActive = (key) => {
+    document.querySelectorAll('tr[data-active]').forEach((tr) => tr.removeAttribute('data-active'));
+    if (key) document.querySelectorAll(`tr[data-key="${CSS.escape(key)}"]`).forEach((tr) => { tr.dataset.active = 'true'; });
+  };
+  dlg.addEventListener('close', () => { drawerStack = []; markActive(null); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dlg.open && !$('tg-palette').open && !$('tg-limits').open) dlg.close();
+  });
 
   // ---- context ---------------------------------------------------------------------------
   const ctx = {
@@ -162,8 +170,8 @@ export async function initWorkspace({ openInVerifier }) {
       if (location.hash.slice(1) === target) show(target);
       else location.hash = target;
     },
-    openAlert: (id, intent = null) => { ctx.intent = intent ? { id, ...intent } : null; return openDrawer({ kind: 'case', title: `Alert ${id}`, build: () => caseView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }); },
-    openReceipt: (id) => openDrawer({ kind: 'receipt', title: `Receipt ${id.replace('rcpt:', '')}`, build: () => receiptView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }),
+    openAlert: (id, intent = null) => { ctx.intent = intent ? { id, ...intent } : null; return openDrawer({ kind: 'case', key: id, title: `Alert ${id}`, build: () => caseView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }); },
+    openReceipt: (id) => openDrawer({ kind: 'receipt', key: id, title: `Receipt ${id.replace('rcpt:', '')}`, build: () => receiptView(ctx, id) }, { push: dlg.open && drawerStack.length > 0 }),
     persist() {
       if (!writeJson(STATE_KEY, snapshot(ws, anchor)) && !storageWarned) {
         storageWarned = true;

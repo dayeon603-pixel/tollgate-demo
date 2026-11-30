@@ -86,7 +86,7 @@ export function renderDashboard(ctx, root) {
       field('Held', s.hold, pct(s.hold, s.total), 'alerts', ctx, { count: true }),
       field('Hits', s.block, pct(s.block, s.total), 'alerts', ctx, { count: true }),
       field('Open alerts', s.openAlerts, `${s.awaitingApproval} awaiting approval`, 'alerts', ctx, { count: true }),
-      field('List in force', s.listVersion ? s.listVersion.label : 'none', `${s.listVersion?.real ? 'OFAC snapshot' : 'demo'}${s.listChangedAt ? `, ${formatDate(s.listChangedAt)}` : ''}`, 'lists', ctx),
+      field('List in force', s.listVersion ? s.listVersion.label : 'none', `${s.listVersion?.real ? 'OFAC' : 'demo'}${s.listChangedAt ? `, ${formatDate(s.listChangedAt)}` : ''}`, 'lists', ctx),
       field('Chain', `${s.receipts} receipts`, `${s.segments} segments`, 'explorer', ctx, { mono: true })),
     h('p', { class: 'm-note demo-line', text: 'Below the live chain: sample payments and people. The sanctions list, signatures and receipts are real.' }),
     quickActions(),
@@ -116,15 +116,15 @@ export function renderDashboard(ctx, root) {
   const oldest = open.length ? open.reduce((a, b) => (Date.parse(a.createdAt) < Date.parse(b.createdAt) ? a : b)) : null;
   const mine = ws.alerts.filter((a) => a.pending && a.pending.by !== ctx.userId && ws.can(ctx.userId, 'approve_clear'));
   const attention = [];
-  if (mine.length) attention.push(['Waiting for your approval', `${mine.length} clearance${mine.length === 1 ? '' : 's'} proposed`, 'alerts', { status: 'pending' }]);
-  if (s.pendingVersion) attention.push(['List update available', `${s.pendingVersion.label}, ${s.pendingVersion.real ? `OFAC snapshot ${s.pendingVersion.publishDate}` : 'demo'}`, 'lists', {}]);
-  if (unassigned.length) attention.push(['Unassigned', `${unassigned.length} open, no owner`, 'alerts', { status: 'work', assignee: 'none' }]);
-  if (oldest) attention.push(['Oldest open alert', `${oldest.id}, ${ageLabel(oldest.createdAt, now)}`, 'alerts', { status: 'work', q: oldest.id }]);
+  if (mine.length) attention.push(['Waiting for your approval', `${mine.length} proposed`, 'alerts', { status: 'pending' }, 'case', 'info', 'Approve']);
+  if (s.pendingVersion) attention.push(['List update available', `${s.pendingVersion.label}, ${s.pendingVersion.real ? s.pendingVersion.publishDate : 'demo'}`, 'lists', {}, 'list', 'warn', 'Update']);
+  if (unassigned.length) attention.push(['Unassigned', `${unassigned.length} open`, 'alerts', { status: 'work', assignee: 'none' }, 'case', 'info', 'No owner']);
+  if (oldest) attention.push(['Oldest open alert', `${oldest.id}, ${ageLabel(oldest.createdAt, now)}`, 'alerts', { status: 'work', q: oldest.id }, 'case', 'bad', 'Oldest']);
   const lookbackOpen = open.filter((a) => a.kind === 'lookback').length;
-  if (lookbackOpen) attention.push(['Lookback hits', `${lookbackOpen} earlier payment group${lookbackOpen === 1 ? '' : 's'}`, 'alerts', { status: 'work', kind: 'lookback' }]);
+  if (lookbackOpen) attention.push(['Lookback hits', `${lookbackOpen} open`, 'alerts', { status: 'work', kind: 'lookback' }, 'case', 'warn', 'Lookback']);
   const needs = card('Needs attention', { id: 'dash-attn' },
     attention.length
-      ? h('ul', { class: 'attn' }, attention.map(([title, text, route, params]) => h('li', {}, h('a', { href: `#${route}`, on: { click: () => ctx.setParams(route, params) } }, title), h('span', { text }))))
+      ? h('ul', { class: 'attn' }, attention.map(([title, text, route, params, kind, tone, tag]) => h('li', { class: 'attnrow' }, objTile(kind, { size: 'sm' }), h('a', { href: `#${route}`, on: { click: () => ctx.setParams(route, params) } }, title), h('span', { class: `chip chip--${tone === 'info' ? 'neutral' : tone} attnrow__tag attnrow__tag--${tone}`, text: tag }), h('span', { class: 'mono attnrow__detail', text }))))
       : h('p', { class: 'card__note', text: 'Nothing waiting.' }));
 
   const recent = ws.ledger.entries.filter((e) => !['stablecoin_payment_screen', 'segment_open', 'watchlist_rescreen'].includes(e.receipt.action.type)).slice(-4).reverse();
