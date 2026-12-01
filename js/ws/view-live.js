@@ -61,7 +61,7 @@ export function renderLive(ctx, root) {
     clear(toggle).append(icon(state === 'live' ? 'pause' : 'play'), state === 'live' ? 'Pause' : state === 'paused' ? 'Resume' : 'Start stream');
     stop.disabled = state === 'off';
     pill.dataset.state = state;
-    pill.textContent = state === 'live' ? 'LIVE' : state === 'paused' ? 'PAUSED' : 'OFF';
+    pill.textContent = state === 'live' ? 'Live' : state === 'paused' ? 'Paused' : 'Off';
     clear(speed).append(segmented({ label: 'Speed', value: String(runner.speed), options: SPEEDS.map((s) => ({ value: String(s), label: `${s}x` })), onChange: (v) => runner.setSpeed(Number(v)) }));
   };
 

@@ -37,34 +37,65 @@
   </header>
 
   <main id="main">
-    <!-- Hero -->
-    <section class="sc-hero sc-dark" id="top">
-      <div class="hero__copy sc-hero__copy">
-        <span class="sc-hero__mark" id="hero-mark"></span>
-        <h1 class="rise">Signed proof of sanctions checks for stablecoins.</h1>
-        <p class="sc-lead rise">Every screening decision gets a signed receipt that names the list it was checked against, and when. Anyone can verify it offline.</p>
-        <p class="sc-cta rise">
-          <a class="sc-pill" href="app.html">Try the receipt check</a>
-          <a class="sc-link" href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">Request a walkthrough</a>
-        </p>
-      </div>
-      <div class="sc-hero__device" data-hero-device>
-        <div class="mac">
-          <div class="mac-lid"><span class="cam"></span>
-            <div class="mac-screen"><img src="img/screens/dashboard.webp" width="2880" height="1800" alt="The Tollgate demo workspace dashboard: screened payments, held payments, hits and open alerts on sample data, with the live Ethereum chain below" fetchpriority="high"></div>
-          </div>
-          <div class="mac-base"></div>
+    <!-- Hero: the receipt is the object. It is screened, signed, chained and verified as the page loads. -->
+    <section class="tg-hero tg-night" id="top">
+      <div class="tg-wrap tg-hero__grid">
+        <div class="hero__copy tg-hero__copy">
+          <span class="tg-hero__mark" id="hero-mark"></span>
+          <h1>Signed proof of sanctions checks for stablecoins.</h1>
+          <p class="tg-lead">Every screening decision gets a signed receipt that names the list it was checked against, and when. Anyone can verify it offline.</p>
+          <p class="tg-cta">
+            <a class="tg-pill" href="app.html">Try the receipt check</a>
+            <a class="tg-link" href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">Request a walkthrough</a>
+          </p>
         </div>
-        <p class="sc-fine sc-fine--center">Screens from the demo workspace. Payments and people are sample data; the Live chain reads real Ethereum mainnet transfers.</p>
+
+        <figure class="tg-hero__object">
+          <ol class="tg-verbs" aria-label="What happens to every payment">
+            <li>Screen</li><li>Sign</li><li>Chain</li><li>Verify</li>
+          </ol>
+          <div class="rcpt" aria-label="Sample receipt rcpt:d1">
+            <div class="rcpt__head">
+              <div>
+                <p class="rcpt__label">Receipt</p>
+                <p class="rcpt__id"><span class="mono">rcpt:d1</span>, sequence 0</p>
+              </div>
+              <span class="chip chip--block">Block</span>
+            </div>
+            <dl class="rcpt__fields">
+              <div><dt>Address checked</dt><dd class="mono">0x43fa21d9…5aa5f0a93</dd></div>
+              <div><dt>Amount</dt><dd>$1,000</dd></div>
+              <div><dt>Matched entry</dt><dd class="mono">SDN-ETH-43fa21d9</dd></div>
+              <div><dt>List version</dt><dd class="mono">SDN-MIRROR-32610f3fd32b</dd></div>
+              <div><dt>List fingerprint</dt><dd class="mono">2bb34b1d…53d0a4bd</dd></div>
+              <div><dt>Checked at</dt><dd>2023-08-24 09:00:00 UTC</dd></div>
+            </dl>
+            <div class="rcpt__sig">
+              <span class="rcpt__sig-label">Ed25519 signature</span>
+              <code class="mono">acaa7ef1c83b4f3f…56d70f801</code>
+              <span class="tg-stamp" aria-hidden="true">Signed</span>
+            </div>
+            <div class="rcpt__status" id="hero-status" data-state="idle" role="status" aria-live="polite">
+              <span class="dot" aria-hidden="true"></span><span id="hero-status-text">Signed with the public sample key</span>
+            </div>
+          </div>
+          <ol class="chain" aria-label="Hash chain of the three sample receipts">
+            <li class="chain__node"><span class="chain__seq">Receipt 0</span><span class="chip chip--block chip--xs">Block</span><code class="mono">9f2e3e2e…</code></li>
+            <li class="chain__node"><span class="chain__seq">Receipt 1</span><span class="chip chip--allow chip--xs">Allow</span><code class="mono">6743fd1b…</code></li>
+            <li class="chain__node"><span class="chain__seq">Receipt 2</span><span class="chip chip--block chip--xs">Block</span><code class="mono">b1ad5fc6…</code></li>
+          </ol>
+          <figcaption class="tg-fine">The three-receipt sample file, checked by the real verifier in this browser as the page loads. Payments are made up; the key is a public demo key.</figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- Screen with proof -->
-    <section class="story sc-light" id="product" aria-labelledby="product-title" data-steps="3">
+    <!-- Screen: the workspace, device on the left, steps on the right -->
+    <section class="story tg-paper" id="product" aria-labelledby="product-title" data-steps="3">
+      <span class="tg-joint tg-joint--screen" aria-hidden="true"></span>
       <div class="story-sticky">
         <div class="story-head">
-          <h2 class="rise" id="product-title">Screen with proof.</h2>
-          <p class="sc-lead rise">Each allow or block decision becomes a signed receipt that names the list version and fingerprint it was checked against.</p>
+          <h2 class="rise" id="product-title">Screen every payment.</h2>
+          <p class="tg-lead rise">Each allow or block decision becomes a signed receipt that names the list version and fingerprint it was checked against.</p>
         </div>
         <div class="story-stage" aria-hidden="true">
           <div class="mac"><div class="mac-lid"><span class="cam"></span>
@@ -75,7 +106,7 @@
             </div>
           </div><div class="mac-base"></div></div>
         </div>
-        <ol class="sc-steps">
+        <ol class="tg-steps">
           <li class="on"><h3>Screen an address, get a receipt.</h3><p>Exact match against OFAC&rsquo;s list, on your machine. The receipt is signed the moment the decision is made.</p>
             <figure class="shot"><img src="img/screens/screening.webp" width="2880" height="1800" alt="Screening one sample address that is on the list: the hit, the listed entity and the signed receipt id" loading="lazy"></figure></li>
           <li><h3>Open any receipt.</h3><p>What was checked, against which list version, and the hash that links it to the receipt before.</p>
@@ -83,119 +114,113 @@
           <li><h3>Follow real transfers.</h3><p>The Live chain screens USDC and USDT transfers on Ethereum mainnet as blocks arrive, and signs every decision.</p>
             <figure class="shot"><img src="img/screens/chain.webp" width="2880" height="1800" alt="The Live chain view: transfers and value screened per block on Ethereum mainnet, zero hits on the list" loading="lazy"></figure></li>
         </ol>
+        <p class="tg-fine story-fine">Screens from the demo workspace on sample data. The Live chain reads real Ethereum mainnet transfers.</p>
       </div>
     </section>
 
-    <!-- Two-person clearing -->
-    <section class="story sc-dark" id="clearing" aria-labelledby="clearing-title" data-steps="2">
-      <div class="story-sticky">
-        <div class="story-head">
-          <h2 class="rise" id="clearing-title">Two people to clear a match.</h2>
-          <p class="sc-lead rise">A match can&rsquo;t be cleared by one person. Both approvals go on the record.</p>
-        </div>
-        <div class="story-stage" aria-hidden="true">
-          <div class="mac"><div class="mac-lid"><span class="cam"></span>
-            <div class="mac-screen screens">
-              <img class="on" src="img/screens/alert.webp" width="2880" height="1800" alt="" loading="lazy">
-              <img src="img/screens/evidence.webp" width="2880" height="1800" alt="" loading="lazy">
-            </div>
-          </div><div class="mac-base"></div></div>
-        </div>
-        <ol class="sc-steps">
-          <li class="on"><h3>A second, different reviewer.</h3><p>The person who proposes clearing a match cannot approve it. Each step is signed into a receipt.</p>
-            <figure class="shot"><img src="img/screens/alert.webp" width="2880" height="1800" alt="An alert on sample data with a clearance proposed by one analyst and waiting for a different approver" loading="lazy"></figure></li>
-          <li><h3>Hand over the evidence.</h3><p>Build a pack for a date range or one case. Whoever receives it can check it offline.</p>
-            <figure class="shot"><img src="img/screens/evidence.webp" width="2880" height="1800" alt="The evidence packs view: build a pack by date range, one case or the whole ledger, and check a pack file" loading="lazy"></figure></li>
-        </ol>
+    <!-- Sign and chain: the ledger strip, drawn from the sample file -->
+    <section class="tg-ledger tg-night tg-night--raised" id="ledger" aria-labelledby="ledger-title">
+      <span class="tg-joint tg-joint--sign" aria-hidden="true"></span>
+      <div class="tg-wrap tg-split-head">
+        <h2 class="rise" id="ledger-title">Sign it. Chain it.</h2>
+        <p class="tg-lead rise">Each receipt carries the hash of the one before it. Remove, reorder or edit one and every later link breaks.</p>
+      </div>
+      <div class="tg-ledger__rail">
+        <ol class="tg-ledger__strip" id="tg-ledger" aria-label="The receipts in the sample file"></ol>
+        <p class="tg-fine tg-wrap" id="tg-ledger-empty">The sample receipts appear here when the page can read the sample file.</p>
+      </div>
+      <p class="tg-fine tg-wrap">The three receipts in the sample file, read as this page loads. Matching colours mark each receipt&rsquo;s hash and the copy the next receipt holds.</p>
+    </section>
+
+    <!-- Clearing: a full-bleed screen -->
+    <section class="tg-clear tg-mist" id="clearing" aria-labelledby="clearing-title">
+      <span class="tg-joint tg-joint--chain" aria-hidden="true"></span>
+      <div class="tg-wrap tg-split-head">
+        <h2 class="rise" id="clearing-title">Two people to clear a match.</h2>
+        <p class="tg-lead rise">A match can&rsquo;t be cleared by one person. Both approvals go on the record.</p>
+      </div>
+      <figure class="tg-bleed rise">
+        <img src="img/screens/alert.webp" width="2880" height="1800" alt="An alert on sample data with a clearance proposed by one analyst and waiting for a different approver" loading="lazy">
+        <figcaption class="tg-fine">An alert in the demo workspace, on sample data: one analyst has proposed clearing it, and a different approver has to sign off.</figcaption>
+      </figure>
+      <div class="tg-wrap tg-pair">
+        <div class="rise"><h3>A second, different reviewer.</h3><p>The person who proposes clearing a match cannot approve it. Each step is signed into a receipt.</p></div>
+        <div class="rise"><h3>Hand over the evidence.</h3><p>Build a pack for a date range or one case. Whoever receives it can check it offline.</p></div>
       </div>
     </section>
 
-    <!-- Check it offline: the live verifier -->
-    <section class="sc-verify sc-light" id="verify" aria-labelledby="verify-title">
-      <div class="sc-wrap">
-        <div class="sc-head">
+    <!-- Verify: the phone and an inline verifier side by side -->
+    <section class="tg-verify tg-night" id="verify" aria-labelledby="verify-title">
+      <span class="tg-joint tg-joint--verify" aria-hidden="true"></span>
+      <div class="tg-wrap tg-verify__grid">
+        <div class="tg-verify__phone rise" aria-hidden="true">
+          <div class="phone"><div class="phone-body"><span class="island"></span>
+            <div class="phone-screen"><img src="img/screens/verify-phone.webp" width="1170" height="2532" alt="" loading="lazy"></div>
+          </div></div>
+        </div>
+        <div class="tg-verify__copy">
           <h2 class="rise" id="verify-title">Check it offline.</h2>
-          <p class="sc-lead rise">The verifier checks every signature and hash link on its own machine. Change one field and the check fails.</p>
-        </div>
-        <div class="sc-verify__grid">
-          <figure class="sc-verify__live rise">
-            <div class="rcpt" aria-label="Sample receipt rcpt:d1">
-              <div class="rcpt__head">
-                <div>
-                  <p class="rcpt__label">Receipt</p>
-                  <p class="rcpt__id"><span class="mono">rcpt:d1</span>, sequence 0</p>
-                </div>
-                <span class="chip chip--block">Block</span>
-              </div>
-              <dl class="rcpt__fields">
-                <div><dt>Address checked</dt><dd class="mono">0x43fa21d9…5aa5f0a93</dd></div>
-                <div><dt>Amount</dt><dd>$1,000</dd></div>
-                <div><dt>Matched entry</dt><dd class="mono">SDN-ETH-43fa21d9</dd></div>
-                <div><dt>List version</dt><dd class="mono">SDN-MIRROR-32610f3fd32b</dd></div>
-                <div><dt>List fingerprint</dt><dd class="mono">2bb34b1d…53d0a4bd</dd></div>
-                <div><dt>Checked at</dt><dd>2023-08-24 09:00:00 UTC</dd></div>
-              </dl>
-              <div class="rcpt__sig">
-                <span class="rcpt__sig-label">Ed25519 signature</span>
-                <code class="mono">acaa7ef1c83b4f3f…56d70f801</code>
-              </div>
-              <div class="rcpt__status" id="hero-status" data-state="idle" role="status" aria-live="polite">
-                <span class="dot" aria-hidden="true"></span><span id="hero-status-text">Signed with the public sample key</span>
-              </div>
+          <p class="tg-lead rise">The verifier checks every signature and hash link on its own machine. Change one field and the check fails.</p>
+          <div class="tg-check rise" aria-labelledby="tg-check-title">
+            <p class="tg-check__title" id="tg-check-title">Try it on the sample file</p>
+            <div class="tg-check__actions">
+              <button type="button" class="tg-pill tg-pill--btn" id="tg-check-run" disabled>Verify the chain</button>
+              <button type="button" class="tg-pill tg-pill--quiet" id="tg-check-tamper" disabled>Change one amount, then verify</button>
             </div>
-            <ol class="chain" aria-label="Hash chain of the three sample receipts">
-              <li class="chain__node"><span class="chain__seq">Receipt 0</span><span class="chip chip--block chip--xs">Block</span><code class="mono">9f2e3e2e…</code></li>
-              <li class="chain__node"><span class="chain__seq">Receipt 1</span><span class="chip chip--allow chip--xs">Allow</span><code class="mono">6743fd1b…</code></li>
-              <li class="chain__node"><span class="chain__seq">Receipt 2</span><span class="chip chip--block chip--xs">Block</span><code class="mono">b1ad5fc6…</code></li>
-            </ol>
-            <figcaption class="sc-fine">Rendered from the three-receipt sample file and checked by the real verifier when this page loads. Each receipt carries the hash of the one before it. Payments are made up; the key is a public demo key.</figcaption>
-          </figure>
-          <div class="sc-verify__phone rise" aria-hidden="true">
-            <div class="phone"><div class="phone-body"><span class="island"></span>
-              <div class="phone-screen"><img src="img/screens/verify-phone.webp" width="1170" height="2532" alt="" loading="lazy"></div>
-            </div></div>
-            <p class="sc-fine sc-fine--center">The same check in the workspace, on a phone.</p>
+            <div class="tg-check__out" id="tg-check-out" data-state="idle" role="status" aria-live="polite">
+              <p class="tg-check__lead">Runs the same verifier as the workspace, in this browser.</p>
+              <p class="tg-check__detail">The second button changes receipt 1&rsquo;s amount from $1,000 to $9,000 in a copy before checking it.</p>
+            </div>
           </div>
+          <p class="tg-fine">Left: the same check in the workspace, on a phone.</p>
         </div>
       </div>
     </section>
 
-    <!-- Numbers -->
-    <section class="sc-numbers sc-dark" id="numbers" aria-labelledby="numbers-title">
-      <div class="sc-wrap">
-        <h2 class="rise" id="numbers-title">The numbers.</h2>
-        <p class="sc-lead rise">Every figure has its basis under it.</p>
-        <dl class="sc-facts">
-          <div class="sc-fact rise"><dt>93%</dt><dd>of USDC freezes since December 2023 where official public data can&rsquo;t show the sanctions listing came first.<span class="sc-basis">Basis: founder&rsquo;s study of 532 sanctioned addresses.</span></dd></div>
-          <div class="sc-fact rise"><dt>7 of 10</dt><dd>freezes on October 28 where Tollgate&rsquo;s timestamps show the listing came first.<span class="sc-basis">Basis: Tollgate timestamps; evidence of order only.</span></dd></div>
-          <div class="sc-fact rise"><dt>45,933</dt><dd>receipts produced on public transfers, every one verified offline.<span class="sc-basis">Basis: 2.77 hours of public transfers.</span></dd></div>
-          <div class="sc-fact rise" id="stat-live" hidden><dt><span id="stat-live-ms">0</span> ms</dt><dd>to verify the sample chain in your browser.<span class="sc-basis">Basis: measured just now on this device by the real verifier.</span></dd></div>
-        </dl>
+    <!-- Numbers, editorial: sentences with the figure inline, one small annotated chart -->
+    <section class="tg-numbers tg-paper" id="numbers" aria-labelledby="numbers-title">
+      <span class="tg-joint tg-joint--screen" aria-hidden="true"></span>
+      <div class="tg-wrap tg-numbers__grid">
+        <div>
+          <h2 class="rise" id="numbers-title">What the record shows.</h2>
+          <dl class="tg-facts">
+            <div class="tg-fact rise"><dt class="sr">93%</dt><dd><p>For <strong>93%</strong> of USDC freezes since December 2023, official public data can&rsquo;t show the sanctions listing came first.</p><p class="tg-basis">Basis: founder&rsquo;s study of 532 sanctioned addresses.</p></dd></div>
+            <div class="tg-fact rise"><dt class="sr">7 of 10</dt><dd><p>On October 28, Tollgate&rsquo;s timestamps show the listing came first for <strong>7 of 10</strong> freezes.</p><p class="tg-basis">Basis: Tollgate timestamps; evidence of order only.</p></dd></div>
+            <div class="tg-fact rise"><dt class="sr">45,933</dt><dd><p><strong>45,933</strong> receipts were produced on public transfers, and every one verified offline.</p><p class="tg-basis">Basis: 2.77 hours of public transfers.</p></dd></div>
+            <div class="tg-fact rise" id="stat-live" hidden><dt class="sr">Verify time</dt><dd><p>This browser verified the sample chain in <strong><span id="stat-live-ms">0</span> ms</strong>.</p><p class="tg-basis">Basis: measured just now on this device by the real verifier.</p></dd></div>
+          </dl>
+        </div>
+        <figure class="tg-figure rise" aria-labelledby="tg-fig-cap">
+          <svg class="tg-tally" viewBox="0 0 320 132" role="img" aria-label="Ten freezes on October 28: seven with a provable order, three without">
+            <g class="tg-tally__cells">
+              <rect x="0" y="36" width="26" height="26" rx="6" class="is-yes"/><rect x="32" y="36" width="26" height="26" rx="6" class="is-yes"/>
+              <rect x="64" y="36" width="26" height="26" rx="6" class="is-yes"/><rect x="96" y="36" width="26" height="26" rx="6" class="is-yes"/>
+              <rect x="128" y="36" width="26" height="26" rx="6" class="is-yes"/><rect x="160" y="36" width="26" height="26" rx="6" class="is-yes"/>
+              <rect x="192" y="36" width="26" height="26" rx="6" class="is-yes"/><rect x="224" y="36" width="26" height="26" rx="6" class="is-no"/>
+              <rect x="256" y="36" width="26" height="26" rx="6" class="is-no"/><rect x="288" y="36" width="26" height="26" rx="6" class="is-no"/>
+            </g>
+            <path d="M0 80 V88 H218 V80" class="tg-tally__brace"/>
+            <path d="M224 80 V88 H314 V80" class="tg-tally__brace"/>
+            <text x="0" y="22" class="tg-tally__title">10 freezes, October 28</text>
+            <text x="0" y="108" class="tg-tally__label">7 with the listing provably first</text>
+            <text x="314" y="108" text-anchor="end" class="tg-tally__label">3 order unknown</text>
+          </svg>
+          <figcaption id="tg-fig-cap" class="tg-fine"><strong>Figure 1.</strong> One cell per freeze of a newly listed address on October 28. Filled: Tollgate&rsquo;s anchored receipts show the listing before the freeze. With 10 freezes this is a plain count with no range. It shows the order of events and says nothing about whether any freeze was lawful.</figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- How it works -->
-    <section class="sc-how sc-gray" id="how" aria-labelledby="how-title">
-      <div class="sc-wrap">
+    <!-- How it works: a chain of three steps -->
+    <section class="tg-how tg-night" id="how" aria-labelledby="how-title">
+      <span class="tg-joint tg-joint--sign" aria-hidden="true"></span>
+      <div class="tg-wrap">
         <h2 class="rise" id="how-title">Three steps, all on your machine.</h2>
-        <ol class="sc-cards">
-          <li class="sc-card rise">
-            <span class="sc-card__n" aria-hidden="true">1</span>
-            <h3>Screen</h3>
-            <p>Tollgate downloads OFAC&rsquo;s sanctions list and compares each payment address against it locally. The addresses you check stay with you.</p>
-          </li>
-          <li class="sc-card rise">
-            <span class="sc-card__n" aria-hidden="true">2</span>
-            <h3>Sign and chain</h3>
-            <p>Each decision is signed with your key and linked to the receipt before it, with the list version and fingerprint inside.</p>
-          </li>
-          <li class="sc-card rise">
-            <span class="sc-card__n" aria-hidden="true">3</span>
-            <h3>Seal and share</h3>
-            <p>With sealing on, the newest receipt&rsquo;s hash is timestamped each hour through an independent service and anchored in Bitcoin. Only the hash leaves your machine.</p>
-          </li>
+        <ol class="tg-flow">
+          <li class="rise"><span class="tg-flow__node tg-flow__node--screen" aria-hidden="true"></span><h3>Screen</h3><p>Tollgate downloads OFAC&rsquo;s sanctions list and compares each payment address against it locally. The addresses you check stay with you.</p></li>
+          <li class="rise"><span class="tg-flow__node tg-flow__node--sign" aria-hidden="true"></span><h3>Sign and chain</h3><p>Each decision is signed with your key and linked to the receipt before it, with the list version and fingerprint inside.</p></li>
+          <li class="rise"><span class="tg-flow__node tg-flow__node--seal" aria-hidden="true"></span><h3>Seal and share</h3><p>With sealing on, the newest receipt&rsquo;s hash is timestamped each hour through an independent service and anchored in Bitcoin. Only the hash leaves your machine.</p></li>
         </ol>
-        <div class="sc-limits rise">
+        <div class="tg-limits rise">
           <h3>What it doesn&rsquo;t do</h3>
           <ul>
             <li>Matches exact addresses only.</li>
@@ -210,14 +235,15 @@
     </section>
 
     <!-- Closer -->
-    <section class="sc-closer sc-dark" aria-labelledby="cta-title">
-      <div class="sc-wrap">
+    <section class="tg-closer tg-paper" aria-labelledby="cta-title">
+      <span class="tg-joint tg-joint--verify" aria-hidden="true"></span>
+      <div class="tg-wrap tg-closer__in">
         <h2 class="rise" id="cta-title">Check a receipt yourself.</h2>
-        <p class="sc-cta rise">
-          <a class="sc-pill" href="app.html">Try the receipt check</a>
-          <a class="sc-link" href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">Request a walkthrough</a>
+        <p class="tg-lead rise">Verify the sample chain in your browser, then try tampering with it. A demo on sample data with a public demo key.</p>
+        <p class="tg-cta rise">
+          <a class="tg-pill" href="app.html">Try the receipt check</a>
+          <a class="tg-link" href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">Request a walkthrough</a>
         </p>
-        <p class="sc-lead rise">Verify the sample chain in your browser, then try tampering with it. A demo on sample data with a public demo key.</p>
       </div>
     </section>
   </main>

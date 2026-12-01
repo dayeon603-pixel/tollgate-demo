@@ -42,7 +42,7 @@ def ready(page: Page, base: str, route: str) -> None:
 
 
 def desktop_shots(page: Page, base: str, tmp: Path) -> list[Path]:
-    """Dashboard, screening result, receipt inspector, alert with a pending approval, live chain, evidence."""
+    """Screening result, receipt inspector, alert with a pending approval, live chain."""
     shots: list[Path] = []
 
     def save(name: str) -> None:
@@ -50,9 +50,6 @@ def desktop_shots(page: Page, base: str, tmp: Path) -> list[Path]:
         page.screenshot(path=str(path))
         shots.append(path)
         log.info("saved %s", name)
-
-    ready(page, base, "dashboard")
-    save("dashboard")
 
     ready(page, base, "screening")
     page.locator("#sc-single .screen__try button").click()
@@ -81,9 +78,6 @@ def desktop_shots(page: Page, base: str, tmp: Path) -> list[Path]:
 
     ready(page, base, "chain")
     save("chain")
-
-    ready(page, base, "evidence")
-    save("evidence")
     return shots
 
 

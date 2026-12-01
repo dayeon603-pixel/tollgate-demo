@@ -396,7 +396,7 @@ function renderBanner() {
     const total = outcome.receipts.reduce((sum, receipt) => sum + receipt.checks.length, 0);
     nodes.push(
       el('p', { cls: 'banner__lead', kids: [icon('check'), el('span', { text: outcome.receipts.length === 1 ? 'Verified. The receipt checks out.' : `Verified. All ${outcome.receipts.length} receipts check out.` })] }),
-      el('p', { cls: 'banner__detail mono', text: `${total} checks in ${formatMs(state.totalMs)}, in this browser` }),
+      el('p', { cls: 'banner__detail tnum', text: `${total} checks in ${formatMs(state.totalMs)}, in this browser` }),
     );
     nodes.push(seeChecks());
     if (state.note) {
@@ -467,8 +467,8 @@ function renderFilter(receipts) {
   const count = (outcome) => receipts.filter((receipt) => toRow(receipt).outcome === outcome).length;
   const options = [
     ['all', 'All', receipts.length],
-    ['BLOCK', 'BLOCK', count('BLOCK')],
-    ['ALLOW', 'ALLOW', count('ALLOW')],
+    ['BLOCK', 'Block', count('BLOCK')],
+    ['ALLOW', 'Allow', count('ALLOW')],
   ];
   box.replaceChildren(
     ...options.map(([id, label, total]) => {

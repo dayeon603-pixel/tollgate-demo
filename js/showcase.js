@@ -18,10 +18,18 @@
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
   document.querySelectorAll('.rise').forEach((el) => seen.observe(el));
 
+  // Sections joined by a chain joint draw their joint, and the ledger slides its receipts in, on entry.
+  const sections = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.classList.add('is-in'); sections.unobserve(e.target); }
+    }
+  }, { threshold: 0.18 });
+  document.querySelectorAll('main > section').forEach((el) => sections.observe(el));
+
   const heroDevice = document.querySelector('[data-hero-device]');
   const stories = Array.from(document.querySelectorAll('.story')).map((el) => ({
     el,
-    steps: Array.from(el.querySelectorAll('.sc-steps li')),
+    steps: Array.from(el.querySelectorAll('.tg-steps li')),
     shots: Array.from(el.querySelectorAll('.story-stage .screens img')),
     mac: el.querySelector('.story-stage .mac'),
     active: -1,

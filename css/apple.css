@@ -16,23 +16,23 @@
   --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'IBM Plex Mono', Consolas, monospace;
 
-  --bg: #f5f5f7;
+  --bg: #f2f6f4;
   --surface: #ffffff;
-  --sunken: #f5f5f7;
+  --sunken: #f2f6f4;
   --hover: rgba(120, 120, 128, 0.08);
   --selected: rgba(14, 124, 123, 0.1);
-  --ink: #1d1d1f;
-  --dim: #424245;
-  --faint: #6e6e73;
+  --ink: #0f231e;
+  --dim: #3a4d47;
+  --faint: #62746d;
   --line: rgba(60, 60, 67, 0.14);
   --line-strong: rgba(60, 60, 67, 0.24);
-  --code-bg: #f5f5f7;
+  --code-bg: #f2f6f4;
   --shadow: 0 0 0 0.5px rgba(60, 60, 67, 0.14);
   --shadow-lift: 0 0 0 0.5px rgba(60, 60, 67, 0.16), 0 10px 30px rgba(0, 0, 0, 0.12);
 
   --ap-fill: rgba(120, 120, 128, 0.12);
   --ap-fill-2: rgba(120, 120, 128, 0.07);
-  --ap-glass: rgba(246, 246, 248, 0.8);
+  --ap-glass: rgba(240, 246, 243, 0.82);
   --ap-glass-bar: rgba(255, 255, 255, 0.8);
   --ap-ring: 0 0 0 3px rgba(14, 124, 123, 0.3);
   --ap-r: 12px;
@@ -47,23 +47,23 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #000000;
-  --surface: #1c1c1e;
-  --sunken: #2c2c2e;
-  --hover: rgba(235, 235, 245, 0.07);
-  --selected: rgba(63, 185, 181, 0.18);
-  --ink: #f5f5f7;
-  --dim: #d1d1d6;
-  --faint: #98989d;
-  --line: rgba(235, 235, 245, 0.14);
-  --line-strong: rgba(235, 235, 245, 0.24);
-  --code-bg: #2c2c2e;
+  --bg: #06140f;
+  --surface: #0f201a;
+  --sunken: #152a23;
+  --hover: rgba(196, 236, 224, 0.06);
+  --selected: rgba(95, 216, 201, 0.16);
+  --ink: #eef6f2;
+  --dim: #c9d8d2;
+  --faint: #93aaa1;
+  --line: rgba(196, 236, 224, 0.13);
+  --line-strong: rgba(196, 236, 224, 0.22);
+  --code-bg: #152a23;
   --shadow: 0 0 0 0.5px rgba(235, 235, 245, 0.12);
   --shadow-lift: 0 0 0 0.5px rgba(235, 235, 245, 0.16), 0 10px 30px rgba(0, 0, 0, 0.6);
   --ap-fill: rgba(235, 235, 245, 0.12);
   --ap-fill-2: rgba(235, 235, 245, 0.07);
-  --ap-glass: rgba(28, 28, 30, 0.82);
-  --ap-glass-bar: rgba(22, 22, 24, 0.82);
+  --ap-glass: rgba(11, 29, 23, 0.84);
+  --ap-glass-bar: rgba(8, 23, 18, 0.84);
   --ap-ring: 0 0 0 3px rgba(63, 185, 181, 0.4);
 }
 
@@ -193,7 +193,7 @@ body[data-route='dashboard'] .top { background: none; border-bottom: 0; padding-
 :root[data-theme='dark'] .seg__btn[aria-pressed='true'], :root[data-theme='dark'] .seg__btn[aria-checked='true'] {
   background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 0.5px var(--line), 0 1px 3px rgba(0, 0, 0, 0.12);
 }
-:root[data-theme='dark'] .seg__btn[aria-pressed='true'], :root[data-theme='dark'] .seg__btn[aria-checked='true'] { background: #636366; }
+:root[data-theme='dark'] .seg__btn[aria-pressed='true'], :root[data-theme='dark'] .seg__btn[aria-checked='true'] { background: #2b463d; }
 
 /* tabs: one teal underline */
 .tabs { border-bottom: 0.5px solid var(--line); }
@@ -203,7 +203,11 @@ body[data-route='dashboard'] .top { background: none; border-bottom: 0; padding-
 /* tags: dot and word on a soft fill, no outline */
 .chip, .schip, .decision { border: 0; padding: 1px 9px 1px 8px; font-weight: 600; }
 
-/* ---- tables: grouped list rows ----------------------------------------------------------------- */
+/* ---- tables: grouped list rows (the opening cell reads as the row's name: ink, system face) */
+.cell-id .rowlink { font-family: var(--sans); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: -0.005em; color: var(--ink) !important; }
+.cell-id .rowlink:hover { color: var(--brand-hover) !important; }
+:root[data-theme='dark'] .cell-id .rowlink:hover { color: var(--brand) !important; }
+/* ---- tables ----------------------------------------------------------------- */
 .grid th { height: 32px; background: var(--surface); border-bottom: 0.5px solid var(--line-strong); color: var(--faint); font-size: 12px; font-weight: 600; }
 .grid td { height: 40px; border-bottom: 0.5px solid var(--line); }
 .grid tr:last-child td { border-bottom: 0; }
@@ -232,7 +236,7 @@ body[data-route='dashboard'] .top { background: none; border-bottom: 0; padding-
 .palette__item { border-radius: var(--ap-r-ctl); }
 .palette__item[aria-selected='true'] { background: var(--brand); color: #fff; }
 .palette__item[aria-selected='true'] .palette__sub { color: rgba(255, 255, 255, 0.85); }
-.toast { border-radius: 12px; background: rgba(29, 29, 31, 0.92); color: #f5f5f7; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.toast { border-radius: 12px; background: rgba(15, 35, 30, 0.92); color: #f5f5f7; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 :root[data-theme='dark'] .toast { background: rgba(245, 245, 247, 0.94); color: #1d1d1f; }
 .drawer#tg-limits::backdrop { background: rgba(0, 0, 0, 0.28); }
 
@@ -264,7 +268,7 @@ body[data-route='dashboard'] .top { background: none; border-bottom: 0; padding-
 :root[data-theme='dark'] .navico.oc--seal { background: #475569; }
 :root[data-theme='dark'] .navico.oc--member { background: #0369a1; }
 :root[data-theme='dark'] .navico.oc--key { background: #5b6b73; }
-:root[data-theme='dark'] .mark--shell .mark__tick { stroke: #1c1c1e; }
+:root[data-theme='dark'] .mark--shell .mark__tick { stroke: #0f201a; }
 @media (max-width: 720px) {
   body[data-route='dashboard'] .pagehead__badge { display: none; }
 }
@@ -276,3 +280,6 @@ body[data-route='dashboard'] .top { background: none; border-bottom: 0; padding-
 .drawer .kv dd .schip, .drawer .kv dd .chip { white-space: normal; max-width: 100%; }
 .drawer .kv > div { grid-template-columns: 116px minmax(0, 1fr); border-top: 0.5px solid var(--line); }
 .drawer__head h2 { font-family: var(--display); font-weight: 600; }
+
+/* Live stream indicator: sentence case, a tag like the others */
+.livepill { border: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; padding: 1px 9px 1px 8px; }
