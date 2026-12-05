@@ -10,6 +10,8 @@ const DATA_DIR = 'data/exposure/';
 const FILES = ['evidence.json', 'output.json', 'bundle.json', 'verify.txt', 'replay.json'];
 const SUMS_FILE = 'SHA256SUMS';
 const ETHERSCAN_TX = 'https://etherscan.io/tx/';
+// Only a well-formed transaction hash becomes a link; anything else links nowhere.
+const etherscanTx = (hash) => (/^0x[0-9a-fA-F]{64}$/.test(hash) ? `${ETHERSCAN_TX}${hash}` : '#');
 const TX_HASH = /^0x[0-9a-f]{64}$/;
 const TAMPER_DELTA_RAW = 1_000_000n; // one USDT at 6 decimals
 const USDT_DECIMALS = 6;
@@ -61,7 +63,7 @@ function parseSums(text) {
 
 function txLink(hash) {
   if (!TX_HASH.test(hash)) return el('span', { cls: 'mono', text: short(hash, HASH_HEAD, HASH_TAIL) });
-  return el('a', { cls: 'fx__tx mono', text: short(hash, HASH_HEAD, HASH_TAIL), attrs: { href: `${ETHERSCAN_TX}${hash}`, target: '_blank', rel: 'noopener noreferrer', title: `${hash} on Etherscan` } });
+  return el('a', { cls: 'fx__tx mono', text: short(hash, HASH_HEAD, HASH_TAIL), attrs: { href: etherscanTx(hash), target: '_blank', rel: 'noopener noreferrer', title: `${hash} on Etherscan` } });
 }
 
 function nodeItem(address, role, label) {
@@ -121,7 +123,8 @@ async function drawFiles(texts, sums, replay) {
     const digest = await sha256Hex(texts[name]);
     const listed = sums.get(name);
     const item = el('li');
-    const link = el('a', { cls: 'mono', text: name, attrs: { href: `${DATA_DIR}${name}` } });
+    const href = `${DATA_DIR}${name}`; // bundled data file from SHA256SUMS
+    const link = el('a', { cls: 'mono', text: name, attrs: { href: href } });
     const matches = listed === digest;
     item.append(link, el('code', { cls: 'mono fx__sha', text: digest }), el('span', { cls: `chip chip--xs ${matches ? 'chip--allow' : 'chip--block'}`, text: matches ? `matches ${SUMS_FILE}` : `differs from ${SUMS_FILE}` }));
     if (name === 'evidence.json') {
