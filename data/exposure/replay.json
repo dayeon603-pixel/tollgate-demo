@@ -1,0 +1,6 @@
+{
+ "evidence_file_sha256": "dc4f87aaacb2f094d139f4d57769fe1b1c653fa0c67eeb097bd4baa472870ddb",
+ "replayed_without_network": true,
+ "same_result": true,
+ "verifier_exit_code": 0
+}

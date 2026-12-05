@@ -1,0 +1,17 @@
+bundle: list_snapshot=e9d60272b2f1b3fd… rulebook=OFAC-SDN-9f2503ec4c17 receipts=2
+  [PASS] 2 of 2 positions in the chain are accounted for (2 in full, 0 by hash only)
+  [PASS] 2 of 2 positions link to the hash before them (full receipts by their recomputed hash)
+  [PASS] rcpt:df0ecbe3b6f943f3 (seq 0) list: ofac_download
+  [PASS] expo:88439e2c41344086 (seq 1)
+position: 2 of 2 receipts sign their own seq and prev_hash, and each is where it sits. Removing, reordering or inserting a receipt breaks this for every later one, with no key needed to see it
+list origin, as signed: 1 Downloaded from OFAC.
+key: signing key id 2487b7868bcb77418fdde3dc56e1191f3cb1828bd7fe64a5bfc27eaef3061881
+key: compare it with the key id the operator gave you separately. Whoever holds the signing key can produce a different valid chain. Only a seal made before that shows the earlier version.
+head: the hash you stated is the last receipt's hash (or the chain head its export receipt states)
+  [PASS] exposure expo:88439e2c41344086 evidence_digest: the evidence is the document the receipt signed
+  [PASS] exposure expo:88439e2c41344086 request: the signed request is the recorded one
+  [PASS] exposure expo:88439e2c41344086 lists: the list entries hash to the signed commitments
+  [PASS] exposure expo:88439e2c41344086 logs: 3 recorded response(s) hash, answer their queries and cover their ranges
+  [PASS] exposure expo:88439e2c41344086 result: re-derived: exposed, 1 path(s), truncated=False
+seals: this tool read no seal. It reads the bundle file only, not the anchors folder, report.html, report.csv, not_screened.json, the lists or the README. check_package.py, run on an evidence package, reads those; a bundle can be consistent here and fail there.
+overall: PASS (2/2 receipts pass their checks)

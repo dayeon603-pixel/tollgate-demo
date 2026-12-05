@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Exposure and wallet proof · Tollgate</title>
+  <meta name="description" content="Two recorded or live demos that run in your browser: re-derive an indirect exposure path from recorded Ethereum logs, and prove ownership of a wallet with a signed message.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/site-apple.css">
+  <link rel="stylesheet" href="css/showcase.css">
+  <link rel="stylesheet" href="css/check.css">
+  <link rel="stylesheet" href="css/features.css">
+  <script type="module" src="js/features-ui.js"></script>
+</head>
+<body class="sc">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Tollgate home">
+        <span class="brand__mark" id="brand-mark"></span>
+        <span>Tollgate</span>
+      </a>
+      <nav class="nav__links" aria-label="Main">
+        <a href="check.html">Check an address</a>
+        <a href="features.html" aria-current="page">Features</a>
+        <a href="index.html#product">Product</a>
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#integrate">Integrate</a>
+        <a href="docs.html">API</a>
+        <a href="app.html">Try it</a>
+        <a href="signin.html">Sign in</a>
+      </nav>
+      <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Join the waitlist</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Feature 1: indirect exposure, re-derived from recorded RPC responses. -->
+    <section class="fx tg-night" id="exposure" aria-labelledby="fx-title">
+      <div class="tg-wrap fx__grid">
+        <div class="fx__intro">
+          <h1 id="fx-title">Indirect exposure, re-derived here.</h1>
+          <p class="tg-lead">Did funds reach this address from a sanctioned one? This page replays one recorded trace from its raw Ethereum logs, in your browser, and checks the result against the signed receipt.</p>
+          <ul class="fx__facts">
+            <li>Real USDT transfers made on <strong>2022-04-05</strong>, on Ethereum mainnet.</li>
+            <li>Judged against the OFAC list as Tollgate held it on <strong>2026-12-05</strong>. The first address is <strong>listed today</strong>. This page does not say it was listed when the transfers happened.</li>
+            <li>Tollgate holds no attribution data, so the middle address has no label. The only name shown is the OFAC entry&rsquo;s.</li>
+            <li><strong>One recorded run</strong>, three addresses read. It gives no rate and no coverage.</li>
+          </ul>
+          <div class="fx__controls">
+            <button type="button" class="tg-pill tg-pill--btn fx__btn" id="fx-run" disabled>Re-derive from the logs</button>
+            <button type="button" class="tg-pill tg-pill--quiet fx__btn" id="fx-tamper" aria-pressed="false" disabled>Tamper: change one amount</button>
+          </div>
+          <p class="fx__msg" id="fx-msg" data-state="idle" role="status" aria-live="polite">Loading the recorded evidence.</p>
+        </div>
+
+        <div class="rcpt fx__card" id="fx-card" data-state="idle" aria-label="Exposure re-derivation">
+          <div class="rcpt__head">
+            <div>
+              <p class="rcpt__label">Exposure trace, incoming, 2 hops</p>
+              <p class="rcpt__id"><span class="mono" id="fx-rid">-</span></p>
+            </div>
+            <span class="chip chip--neutral" id="fx-chip">Waiting</span>
+          </div>
+          <p class="fx__verdict" id="fx-verdict" role="status" aria-live="polite">Waiting for the evidence</p>
+          <ol class="fx__path" id="fx-path" aria-label="Path from the listed address to the screened address"></ol>
+          <p class="fx__edit" id="fx-edit" hidden></p>
+          <p class="fx__h">Checks, run in this page</p>
+          <ul class="fx__checks" id="fx-checks" aria-label="Checks"></ul>
+          <dl class="rcpt__fields fx__fields">
+            <div class="fx__wide"><dt>Screened address</dt><dd class="mono" id="fx-f-address">-</dd></div>
+            <div><dt>Blocks read</dt><dd id="fx-f-blocks">-</dd></div>
+            <div><dt>Log source recorded</dt><dd id="fx-f-source">-</dd></div>
+            <div><dt>OFAC snapshot judged against</dt><dd class="mono" id="fx-f-list">-</dd></div>
+            <div><dt>Snapshot taken</dt><dd id="fx-f-moment">-</dd></div>
+            <div class="fx__wide"><dt>Evidence digest the receipt signs</dt><dd class="mono" id="fx-f-digest">-</dd></div>
+          </dl>
+          <details class="fx__files">
+            <summary>Recorded files and their sha256, computed here</summary>
+            <ul id="fx-files" class="fx__filelist"></ul>
+            <p class="fx__small">These are copies of <span class="mono">results/exposure/run1_complete/</span> in the research repo. The receipt&rsquo;s Ed25519 signature and hash chain are not checked by this page. <span class="mono">tollgate-verify</span> checked them when the run was recorded:</p>
+            <pre class="fx__pre" id="fx-verify-txt" tabindex="0"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 2: wallet ownership proof, checked in the page. -->
+    <section class="wp tg-mist" id="wallet" aria-labelledby="wp-title">
+      <span class="tg-joint tg-joint--sign" aria-hidden="true"></span>
+      <div class="tg-wrap fx__grid">
+        <div class="fx__intro">
+          <h2 id="wp-title">Prove a wallet is yours.</h2>
+          <p class="tg-lead">A customer signs one line of text with the wallet. The signature moves no funds. Tollgate recovers the address from it, then screens that address.</p>
+          <ol class="wp__steps">
+            <li><strong>Challenge.</strong> The text below binds a workspace, a customer reference, the address, a random nonce and a 15 minute life.</li>
+            <li><strong>Sign.</strong> With your own wallet if this browser has one, or with a public test key.</li>
+            <li><strong>Verify.</strong> This page hashes the text (EIP-191), recovers the signer (ecrecover), compares it with the address (EIP-55) and screens it against the OFAC list.</li>
+          </ol>
+          <div class="wp__controls">
+            <button type="button" class="tg-pill tg-pill--btn fx__btn" id="wp-wallet" disabled>Sign with my wallet</button>
+            <button type="button" class="tg-pill tg-pill--btn fx__btn" id="wp-testkey" disabled>Sign with the public test key</button>
+          </div>
+          <p class="wp__note" id="wp-wallet-note">Looking for a wallet in this browser.</p>
+          <p class="wp__testlabel"><span class="wp__tag">Public test key</span> Hardhat account 0, <span class="mono">0xf39F&hellip;2266</span>. Its private key is published in Hardhat&rsquo;s documentation, so anyone can sign as this address. It shows the check working and proves nothing about you.</p>
+          <p class="fx__msg" id="wp-msg" data-state="idle" role="status" aria-live="polite">Nothing leaves this browser. This page makes no network request for this check. It reads this site&rsquo;s own OFAC list file once, and a wallet signing a message sends nothing to a chain.</p>
+        </div>
+
+        <div class="rcpt fx__card" id="wp-card" data-state="idle" aria-label="Wallet ownership proof">
+          <div class="rcpt__head">
+            <div>
+              <p class="rcpt__label">Challenge to sign</p>
+              <p class="rcpt__id"><span class="mono" id="wp-rid">-</span></p>
+            </div>
+            <span class="chip chip--neutral" id="wp-chip">Not signed</span>
+          </div>
+          <pre class="wp__message" id="wp-message" tabindex="0" aria-label="The text that is signed"></pre>
+          <div class="fx__controls wp__small-controls">
+            <button type="button" class="tg-pill tg-pill--quiet fx__btn" id="wp-new" disabled>New challenge</button>
+            <button type="button" class="tg-pill tg-pill--quiet fx__btn" id="wp-edit" disabled>Change one character, then verify</button>
+            <button type="button" class="tg-pill tg-pill--quiet fx__btn" id="wp-again" disabled>Verify again</button>
+          </div>
+          <p class="wp__verdict" id="wp-verdict" role="status" aria-live="polite">Not signed yet</p>
+          <ul class="fx__checks" id="wp-checks" aria-label="Checks"></ul>
+          <dl class="rcpt__fields fx__fields">
+            <div class="fx__wide"><dt>Signature</dt><dd class="mono" id="wp-f-sig">-</dd></div>
+            <div class="fx__wide"><dt>EIP-191 hash of the text</dt><dd class="mono" id="wp-f-hash">-</dd></div>
+            <div class="fx__wide"><dt>Address recovered from the signature</dt><dd class="mono" id="wp-f-recovered">-</dd></div>
+            <div><dt>OFAC screen of that address</dt><dd id="wp-f-screen">-</dd></div>
+            <div><dt>Signed with</dt><dd id="wp-f-signer">-</dd></div>
+            <div class="fx__wide"><dt>List used</dt><dd id="wp-f-list">-</dd></div>
+          </dl>
+          <p class="fx__small wp__fineprint">A pass means whoever holds the key of that address signed that text. It does not say who that person is, and it does not cover smart-contract wallets.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot__inner">
+        <a class="brand brand--foot" href="./"><img src="favicon.svg" alt="" width="22" height="22"><span>Tollgate</span></a>
+        <p>Dayeon Kang, Founder</p>
+        <a href="mailto:dayeon603@gmail.com">dayeon603@gmail.com</a>
+      </div>
+      <nav class="foot__links" aria-label="Site">
+        <a href="./#product">Product</a>
+        <a href="check.html">Check an address</a>
+        <a href="features.html">Features</a>
+        <a href="app.html">Try it</a>
+        <a href="contact.html">Contact</a>
+        <a href="waitlist.html">Waitlist</a>
+        <a href="report.html">Report a problem</a>
+        <a href="docs.html">API</a>
+        <a href="faq.html">FAQ</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

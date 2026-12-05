@@ -1,0 +1,378 @@
+{
+ "source": "tollgate_verify (research repo, branch feat/wallet-proof) run by scripts/gen_wallet_parity.py",
+ "repo_head": "38958fe349389745bf791891766f4dbc6c76b510",
+ "keccak": [
+  {
+   "input_hex": "",
+   "digest": "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+  },
+  {
+   "input_hex": "616263",
+   "digest": "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45"
+  },
+  {
+   "input_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283848586",
+   "digest": "cbdfd9dee5faad3818d6b06f95a219fd290b0e1706f6a82e5a595b9ce9faca62"
+  },
+  {
+   "input_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f8081828384858687",
+   "digest": "7ce759f1ab7f9ce437719970c26b0a66ff11fe3e38e17df89cf5d29c7d7f807e"
+  },
+  {
+   "input_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788",
+   "digest": "ac73d4fae68b8453f764007c1a20ce95994187861f0c3227a3a8e99a73a3b1db"
+  },
+  {
+   "input_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+   "digest": "5902e53903be0d0f9656bdbd5b9f0d8c2d815f865645d629eef77f5185f6cd7f"
+  },
+  {
+   "input_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "digest": "b9e89d2eccfc4597f4d706170d9bb9b0e2eb00c01caab48d25decb57f5408886"
+  }
+ ],
+ "recover": [
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e6531c",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "",
+   "signature": "0xc1977b761f1dd36c29795783460d241885c8e7f9d962dbe7bba2753fd94e89b444a1cd9ed855dd09afa3b73f7c2bd097ec9abc2d2775d737505a02d3f0cafa591b",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "\uc18c\uc720\uad8c \ud655\uc778 / \u6240\u6709\u6a29\u306e\u78ba\u8a8d / proof of ownership",
+   "signature": "0x7839ae0ac727d80dcd1170e5f3c126e4a117d3b42f7ee56067339f4e6595bb59581816436b8072c2220960175d2de14f617464f23c4a1c0a0eab57d50e7971411c",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "Tollgate wallet ownership proof\nworkspace: ws-demo\ncustomer: CUST-0001\nnonce: 00112233445566778899aabbccddeeff\n",
+   "signature": "0x56513b5f5cfa0f6a39bcdfa3db6fe079e1f0fc014c3867606d9562c005ca2f177c669dc7bfe859d9678f1a20f5520c38251059c971b544d04836c92377bbf58f1c",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "0x1234",
+   "signature": "0x2d22d2ef4a14507f1b1c42d786fdd924cfaa3e3274b869d2ea58ff0afdedbd9b40bb0647224b373bc9dfac19f5261ac45dc9999a7f93e0118dc1f1aecea219d11b",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. Tollgate wallet ownership. ",
+   "signature": "0x522f1865e88daf221076c965ffcfa2ae36f1bbae1ab711e09ae9c08dd33af4f225df75645692c8513a4924af83824d97497a618fbc01a4ba75477e8d191d1e141c",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0xdc009b92222e2770cf41436a9969b014dd7881229daa3c9b2e425057363b8d2e638a8f065554383ca5f0c68b1af8a96b2f004356bb1af3feb91d14a8e819303f1c",
+   "expect": {
+    "ok": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"
+   }
+  },
+  {
+   "message": "\uc18c\uc720\uad8c \ud655\uc778 / \u6240\u6709\u6a29\u306e\u78ba\u8a8d / proof of ownership",
+   "signature": "0x30b38261023eee842df13b861c56d820ef0515e1abb7eb7b4147025c84938d6910c4fad7b01ff8fd857a67868c1e84b526554cc86f618deca8f2c317df2ed3c51c",
+   "expect": {
+    "ok": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"
+   }
+  },
+  {
+   "message": "Tollgate wallet ownership proof\nworkspace: ws-demo\ncustomer: CUST-0001\nnonce: 00112233445566778899aabbccddeeff\n",
+   "signature": "0xeead12ec10f19bca2f56509d86d74548cbce56464ec8cdeb7bf91567e77211484313d030cd8c9c358320ad437269b1f925fddb77c7de76fc156953655293841e1b",
+   "expect": {
+    "ok": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0xf9d06c92da051ae1debbfd280cc4d9b9677e586a5ff11260da2d7742b30ffb3117905f824bf4e69b361a3c6a3b5f167876243b9e49d06644971eaf5a9fd696fb1c",
+   "expect": {
+    "ok": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc"
+   }
+  },
+  {
+   "message": "\uc18c\uc720\uad8c \ud655\uc778 / \u6240\u6709\u6a29\u306e\u78ba\u8a8d / proof of ownership",
+   "signature": "0xe3d7556ed2763387a19cb101505ede28b45181a7e3a994f28fbc836d14b4379414b12f33dbe4eb8ec5ad5559476981c971cca180cbb7d693302949b2dd89eff01c",
+   "expect": {
+    "ok": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc"
+   }
+  },
+  {
+   "message": "Tollgate wallet ownership proof\nworkspace: ws-demo\ncustomer: CUST-0001\nnonce: 00112233445566778899aabbccddeeff\n",
+   "signature": "0x398e02b1cc6956eba052e9acf1565a0b368d74b41dedad1b49e92750d2660f897af18ea6a21e7c2bb51a186c414d51951ac186585467f59baa0fb4db5d8aefdc1c",
+   "expect": {
+    "ok": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x9020b81ff870c0fcdd0c0b1945770f2358c51ec57a0f4e6d9d82ce50d4988f483b767a68a5f051a9d6c25daf303583ea6e3e03875f735a9e2900d6e4099a03cb1b",
+   "expect": {
+    "ok": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf"
+   }
+  },
+  {
+   "message": "\uc18c\uc720\uad8c \ud655\uc778 / \u6240\u6709\u6a29\u306e\u78ba\u8a8d / proof of ownership",
+   "signature": "0x830bc87b14dc0a5037adc23a189afdbd35893c45dffedc7b2498f1f2fc34b226628e7bb6128666d1621852afeaf34f62ffbdd66069859ed96cdd541f51ae5c151b",
+   "expect": {
+    "ok": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf"
+   }
+  },
+  {
+   "message": "Tollgate wallet ownership proof\nworkspace: ws-demo\ncustomer: CUST-0001\nnonce: 00112233445566778899aabbccddeeff\n",
+   "signature": "0x1abb1c69ee38d69f5dc2694fb23ae311c1ab240169d3c90eab61fc97fa95a90040fd337c756f400fc803cfdcf0b77b489e8c80bbc1f3478a5bd155a5b830eb981c",
+   "expect": {
+    "ok": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x6f267aa61dda3067280942299172e2b9f6b4252b492e7c0343ecce6e7edfe0b24110a805ba6777e4303501ea9dfae133855f4ee2e34fd0444bb23d11f296eef31c",
+   "expect": {
+    "ok": "0x2c7536e3605d9c16a7a3d7b1898e529396a65c23"
+   }
+  },
+  {
+   "message": "\uc18c\uc720\uad8c \ud655\uc778 / \u6240\u6709\u6a29\u306e\u78ba\u8a8d / proof of ownership",
+   "signature": "0x83cebcca39583592d060e4a3cfcbf1005e2120266200b8aefdf6ecb6225e88850ab6476bfe4e6779ed03960bf48eb3e981d46cc827e2f844b9573ddbabbdf0cc1b",
+   "expect": {
+    "ok": "0x2c7536e3605d9c16a7a3d7b1898e529396a65c23"
+   }
+  },
+  {
+   "message": "Tollgate wallet ownership proof\nworkspace: ws-demo\ncustomer: CUST-0001\nnonce: 00112233445566778899aabbccddeeff\n",
+   "signature": "0x929638ebf6a586120f95430f76442c1976905a5e4a4a75c773c7eab73556430f3dc8d8543ddc457770b29025362e79922994efa99b03cd216026fce53bb0875c1b",
+   "expect": {
+    "ok": "0x2c7536e3605d9c16a7a3d7b1898e529396a65c23"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0xb7cd0753e55396897c7efed41c0687c471d6ad1ae2b222629f88cb76e39313aa348c1fdf3a40342a2bc0f6c596d7a6bfcabb4ce4b522ca88c89eca61def48a941c",
+   "expect": {
+    "ok": "0x5125c4d4d0e53afded0e826ca138d02118bbb11b"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x741a2aa64e07c98fa64ae951a817db7c3b133a46daf2f0cebf7bf46f9b8b134124d9b5c043df1c4edad3fb6c97a7825f15799499156789c26ca205100dde36211b",
+   "expect": {
+    "ok": "0x7ec8ae78f4e73a409445910b5f7e95a56d39e8d5"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x3cb0b37738a21392ba4763e3666c6c78c0d4ce7ed114f13d8fbb4eab13064f485c015a044740a9d00a9cd42c65d9e1f350b816e845a8b69f987222ef15c4b0351c",
+   "expect": {
+    "ok": "0x8a7f253d5344eddad747dd5b3e66ab02d5c32427"
+   }
+  },
+  {
+   "message": "Some data",
+   "signature": "0xb91467e570a6466aa9e9876cbcd013baba02900b8979d43fe208a4a4f339f5fd6007e74cd82e037b800186422fc2da167c747ef045e5d18a5f5d4300f8e1a0291c",
+   "expect": {
+    "ok": "0x2c7536e3605d9c16a7a3d7b1898e529396a65c23"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e653",
+   "expect": {
+    "error": "a personal_sign signature is 65 bytes (r, s, v); this one is 64"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e6531c00",
+   "expect": {
+    "error": "a personal_sign signature is 65 bytes (r, s, v); this one is 66"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e65302",
+   "expect": {
+    "error": "v must be 27, 28, 0 or 1; this one is 2"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e65300",
+   "expect": {
+    "ok": "0xe11b26fa2e460f0a8ec759ff608d9393df9974ab"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e65301",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e6531b",
+   "expect": {
+    "ok": "0xe11b26fa2e460f0a8ec759ff608d9393df9974ab"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x",
+   "expect": {
+    "error": "a personal_sign signature is 65 bytes (r, s, v); this one is 0"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "zz",
+   "expect": {
+    "error": "the signature is not hexadecimal"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0xgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+   "expect": {
+    "error": "the signature is not hexadecimal"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e6531c",
+   "expect": {
+    "ok": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee823eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e6531c0",
+   "expect": {
+    "error": "the signature has an odd number of hex digits"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x00000000000000000000000000000000000000000000000000000000000000003eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e6531c",
+   "expect": {
+    "error": "r is out of range"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee8200000000000000000000000000000000000000000000000000000000000000001c",
+   "expect": {
+    "error": "s is out of range"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee82ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1c",
+   "expect": {
+    "error": "s is out of range"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x00000000000000000000000000000000000000000000000000000000000000053eb5a6982b540f185703492dab77b863a88ce01f27e21ade8b2879c10fc9e6531c",
+   "expect": {
+    "error": "r is not the x of a curve point, so no key signed this"
+   }
+  },
+  {
+   "message": "Hello World",
+   "signature": "0x65e72b1cf8e189569963750e10ccb88fe89389daeeb8b735277d59cd6885ee82c14a5967d4abf0e7a8fcb6d25488479b1221fcc78766855d34a9e4cbc06c5aee1b",
+   "expect": {
+    "error": "s is in the upper half of the curve order (EIP-2 allows only the lower half)"
+   }
+  },
+  {
+   "message": "m",
+   "signature": "0x000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000011b",
+   "expect": {
+    "error": "r is not the x of a curve point, so no key signed this"
+   }
+  }
+ ],
+ "checksum": [
+  {
+   "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+   "expect": {
+    "ok": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+   }
+  },
+  {
+   "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+   "expect": {
+    "ok": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+   }
+  },
+  {
+   "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+   "expect": {
+    "ok": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+   }
+  },
+  {
+   "address": "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed",
+   "expect": {
+    "ok": "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+   }
+  },
+  {
+   "address": "0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359",
+   "expect": {
+    "ok": "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359"
+   }
+  },
+  {
+   "address": "0xdbf03b407c01e7cd3cbea99509d93f8dddc8c6fb",
+   "expect": {
+    "ok": "0xdbF03B407c01E7cD3CBea99509d93f8DDDC8C6FB"
+   }
+  },
+  {
+   "address": "0xd1220a0cf47c7b9be7a2e6ba89f429762e7b9adb",
+   "expect": {
+    "ok": "0xD1220A0cf47c7B9Be7A2E6BA89F429762e7b9aDb"
+   }
+  },
+  {
+   "address": "0x12",
+   "expect": {
+    "error": "an address is 0x and 40 hex digits"
+   }
+  },
+  {
+   "address": "nope",
+   "expect": {
+    "error": "an address is 0x and 40 hex digits"
+   }
+  }
+ ],
+ "challenge": {
+  "fields": {
+   "workspace_id": "ws_0123456789abcdef",
+   "workspace_name": "Demo workspace",
+   "customer_reference": "DEMO-0001",
+   "address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+   "chain": "ETH",
+   "nonce": "00112233445566778899aabbccddeeff",
+   "issued_at": "2026-12-05T10:00:00Z",
+   "expires_at": "2026-12-05T10:15:00Z"
+  },
+  "message": "Tollgate wallet ownership proof\nBy signing I confirm that I control this wallet and that it is the one I gave to the workspace below. Signing sends no transaction and costs no fee.\nworkspace: Demo workspace\nworkspace id: ws_0123456789abcdef\ncustomer reference: DEMO-0001\nchain: ETH\naddress: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nnonce: 00112233445566778899aabbccddeeff\nissued at: 2026-12-05T10:00:00Z\nexpires at: 2026-12-05T10:15:00Z"
+ }
+}

@@ -1,0 +1,206 @@
+{
+ "list_snapshot": "e9d60272b2f1b3fdc32a81cff741f8715eac3092e4afa375cdb6b09bc65cc0e7",
+ "receipts": [
+  {
+   "action": {
+    "action_id": "act:df0ecbe3b6f943f3",
+    "agent_id": "tollgate.console",
+    "mandate_id": "rulebook:OFAC-SDN-9f2503ec4c17",
+    "params": {
+     "actor": {
+      "signer_id": "sig:70020154a17625ead4123d4711f4c049"
+     },
+     "amount_usd": 1,
+     "asset": "USDC",
+     "beneficiary_address": "0xabababababababababababababababababababab",
+     "chain": "ETH",
+     "chain_position": {
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seq": 0
+     },
+     "list_confirmed_at": "2026-10-30T05:24:10+00:00",
+     "list_moment": "2026-12-05T05:31:46.850550+00:00",
+     "list_origin": "ofac_download",
+     "list_source": "sanctionslistservice.ofac.treas.gov SDN.XML (primary)",
+     "list_stale": true,
+     "originator_address": "0x0101010101010101010101010101010101010101",
+     "originator_info_present": true,
+     "outcome": "ALLOW"
+    },
+    "requested_at": "2026-12-05T05:31:46.850550Z",
+    "type": "stablecoin_payment_screen"
+   },
+   "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "receipt_id": "rcpt:df0ecbe3b6f943f3",
+   "seq": 0,
+   "this_hash": "e50a1b3ddb3da381b11df7c1922fee3312aac6083546ade8d06134555799e403",
+   "verdict": {
+    "action_digest": "cfbbc930793ea70281658e493b53660a9fb4cf20672cfe989cc0b19910a05d10",
+    "action_id": "act:df0ecbe3b6f943f3",
+    "authorizer_id": "2487b7868bcb77418fdde3dc56e1191f3cb1828bd7fe64a5bfc27eaef3061881",
+    "decided_at": "2026-12-05T05:31:46.870824Z",
+    "decision": "ALLOW",
+    "reasons": [
+     "outcome=ALLOW",
+     "rulebook_version=OFAC-SDN-9f2503ec4c17",
+     "list_snapshot=e9d60272b2f1b3fdc32a81cff741f8715eac3092e4afa375cdb6b09bc65cc0e7",
+     "clean"
+    ],
+    "signature": "3d8e67f7f9b32b9709e789bc4acfd60d3afa9fbb35bad43ba28965cfa8b1ea39788f50c88a1adb340d551f6becc9f02e58bb59f8443d98e32df0f701dfcc1505",
+    "verdict_id": "vd:df0ecbe3b6f943f3"
+   }
+  },
+  {
+   "action": {
+    "action_id": "act:88439e2c41344086",
+    "agent_id": "tollgate.console",
+    "mandate_id": "console:exposure",
+    "params": {
+     "actor": {
+      "signer_id": "sig:70020154a17625ead4123d4711f4c049"
+     },
+     "chain_position": {
+      "prev_hash": "e50a1b3ddb3da381b11df7c1922fee3312aac6083546ade8d06134555799e403",
+      "seq": 1
+     },
+     "evidence_sha256": "e119b68c3af2893a855d24cf67767b8e156df9d3e12ccdb986ab2aa3e0a824d8",
+     "is_decision": false,
+     "list_moment": "2026-12-05T05:31:46.887949+00:00",
+     "lists": [
+      {
+       "digest": "9f2503ec4c174290321e055774b6c65d07492e416440c55123b27279a49fbcf7",
+       "entries_sha256": "7aaa96e352116c9e49c2864e344fc5f04e0b7a7b0ee08b4175b8477939ccb2b2",
+       "evm_addresses": 127,
+       "list_id": "ofac_sdn",
+       "version": "OFAC-SDN-9f2503ec4c17"
+      }
+     ],
+     "request": {
+      "address": "0xa6bd06b4471982f5bc0f6f9ebd24cfacdd68e43b",
+      "chain": "ETH",
+      "direction": "incoming",
+      "dust_raw": {
+       "USDC": 1000000,
+       "USDT": 1000000
+      },
+      "from_block": 14526000,
+      "limits": {
+       "max_fanout": 50,
+       "max_paths": 25,
+       "max_requests": 60,
+       "max_seconds": 60
+      },
+      "max_hops": 2,
+      "to_block": 14526900,
+      "tokens": [
+       {
+        "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "decimals": 6,
+        "symbol": "USDC"
+       },
+       {
+        "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "decimals": 6,
+        "symbol": "USDT"
+       }
+      ]
+     },
+     "responses": 3,
+     "result": {
+      "diagnostics": {
+       "backend": "jsonrpc:gateway.tenderly.co",
+       "elapsed_ms": 1266,
+       "failures": [],
+       "not_expanded_causes": {},
+       "requests": 3,
+       "responses_recorded": 3,
+       "retries": 0
+      },
+      "paths": [
+       {
+        "amount_reaching_target": "10490.000000",
+        "amount_reaching_target_raw": "10490000000",
+        "direction": "incoming",
+        "hops": 2,
+        "listed_address": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+        "listed_on": [
+         {
+          "entry_id": "OFAC-ETH-0x7ff9cfad",
+          "entry_name": "GARANTEX EUROPE OU",
+          "list_id": "ofac_sdn"
+         }
+        ],
+        "nodes": [
+         "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+         "0x71191c6199d5d5178822c5cc19fab83634929a5b",
+         "0xa6bd06b4471982f5bc0f6f9ebd24cfacdd68e43b"
+        ],
+        "token": "USDT",
+        "transfers": [
+         {
+          "amount": "358003.000000",
+          "amount_raw": "358003000000",
+          "block": 14526605,
+          "from": "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+          "hop": 1,
+          "log_index": 177,
+          "to": "0x71191c6199d5d5178822c5cc19fab83634929a5b",
+          "token": "USDT",
+          "tx_hash": "0xf61a404f84dfa192b13bce84b765c52abeb4146d0d519892475037fbb418b365"
+         },
+         {
+          "amount": "10490.000000",
+          "amount_raw": "10490000000",
+          "block": 14526866,
+          "from": "0x71191c6199d5d5178822c5cc19fab83634929a5b",
+          "hop": 2,
+          "log_index": 31,
+          "to": "0xa6bd06b4471982f5bc0f6f9ebd24cfacdd68e43b",
+          "token": "USDT",
+          "tx_hash": "0x01d9aaf6f5b4481baf3290c6b4acc57fc2ca4e3bd2ca5f96428210e6d8f3366f"
+         }
+        ]
+       }
+      ],
+      "shortest_hops": 2,
+      "stats": {
+       "dropped_dust": 0,
+       "dropped_zero_value": 0,
+       "ignored_logs": 0,
+       "nodes_expanded": 3,
+       "paths_rejected_time_order": 0,
+       "self_transfers": 0,
+       "transfers_read": 6
+      },
+      "status": "exposed",
+      "target_listed": [],
+      "truncated": false,
+      "truncation": []
+     }
+    },
+    "requested_at": "2026-12-05T05:31:48.158888Z",
+    "type": "exposure_trace"
+   },
+   "prev_hash": "e50a1b3ddb3da381b11df7c1922fee3312aac6083546ade8d06134555799e403",
+   "receipt_id": "expo:88439e2c41344086",
+   "seq": 1,
+   "this_hash": "cf57929ea4c85b96f2a58ed20b6c99b48918f35d962eaecbf9f3893545b4e73e",
+   "verdict": {
+    "action_digest": "98ca94f5b7562be63073341915c60603b66592314f519727421c20cc8a663566",
+    "action_id": "act:88439e2c41344086",
+    "authorizer_id": "2487b7868bcb77418fdde3dc56e1191f3cb1828bd7fe64a5bfc27eaef3061881",
+    "decided_at": "2026-12-05T05:31:48.158888Z",
+    "decision": "ALLOW",
+    "reasons": [
+     "not_a_screening_decision: an indirect-exposure trace and the logs it read; no transfer was screened",
+     "exposure_status=exposed",
+     "paths=1",
+     "truncated=false"
+    ],
+    "signature": "33cd89208019f806861cb9266aafaa2029ec6968d3f691ebad0c3bf4774dd44dbdc30ba8301ebcde2df055afcb75843e98536998316f8e2fa0d584a61bed2e07",
+    "verdict_id": "vd:88439e2c41344086"
+   }
+  }
+ ],
+ "rulebook_version": "OFAC-SDN-9f2503ec4c17"
+}
