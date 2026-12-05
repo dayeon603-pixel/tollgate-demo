@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Check an address · Tollgate</title>
+  <meta name="description" content="Paste an EVM, Tron or Bitcoin address and check it against the OFAC SDN list in your browser. You get a signed, hash-chained receipt that you can verify offline.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/site-apple.css">
+  <link rel="stylesheet" href="css/showcase.css">
+  <link rel="stylesheet" href="css/check.css">
+  <script type="module" src="js/check-ui.js"></script>
+</head>
+<body class="sc">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Tollgate home">
+        <span class="brand__mark" id="brand-mark"></span>
+        <span>Tollgate</span>
+      </a>
+      <nav class="nav__links" aria-label="Main">
+        <a href="check.html" aria-current="page">Check an address</a>
+        <a href="index.html#product">Product</a>
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#integrate">Integrate</a>
+        <a href="docs.html">API</a>
+        <a href="app.html">Try it</a>
+        <a href="signin.html">Sign in</a>
+      </nav>
+      <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Join the waitlist</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="ck ck--page tg-night" id="check" aria-labelledby="ck-title">
+      <div class="tg-wrap ck__grid">
+        <div class="ck__intro">
+          <h1 id="ck-title">Check an address.</h1>
+          <p class="tg-lead">Paste an EVM, Tron or Bitcoin address. It is checked against OFAC&rsquo;s sanctions list inside this page, and you get a signed receipt.</p>
+          <form class="ck__form" id="ck-form" novalidate autocomplete="off">
+            <label class="ck__label" for="ck-input">Address</label>
+            <div class="ck__row">
+              <input class="ck__input mono" id="ck-input" name="address" type="text" inputmode="text" spellcheck="false" autocapitalize="off" autocorrect="off" maxlength="256" placeholder="0x..., T..., 1... or bc1..." aria-describedby="ck-msg" autofocus>
+              <button class="tg-pill tg-pill--btn ck__go" type="submit" id="ck-go" disabled>Check</button>
+            </div>
+            <p class="ck__msg" id="ck-msg" data-state="idle" role="status" aria-live="polite">Press Enter to check. Nothing leaves this browser.</p>
+          </form>
+          <div class="ck__examples" aria-labelledby="ck-ex-title">
+            <p class="ck__ex-title" id="ck-ex-title">Or try one from the OFAC list</p>
+            <ul class="ck__ex-list" id="ck-examples"></ul>
+          </div>
+          <p class="tg-fine" id="ck-list-line">Loading the OFAC list.</p>
+        </div>
+
+        <div class="rcpt ck__card" id="ck-card" data-state="idle" aria-label="Receipt for this check">
+          <div class="rcpt__head">
+            <div>
+              <p class="rcpt__label">Receipt</p>
+              <p class="rcpt__id"><span class="mono" id="ck-rid">none yet</span></p>
+            </div>
+            <span class="chip chip--neutral" id="ck-chip">Waiting</span>
+          </div>
+          <p class="ck__verdict" id="ck-verdict" role="status" aria-live="polite">Waiting for an address</p>
+          <dl class="rcpt__fields ck__fields">
+            <div class="ck__wide"><dt>Address checked</dt><dd class="mono" id="ck-f-address">-</dd></div>
+            <div class="ck__wide"><dt>Matched SDN entry</dt><dd id="ck-f-name">-</dd></div>
+            <div><dt>Address type</dt><dd id="ck-f-type">-</dd></div>
+            <div><dt>Program</dt><dd id="ck-f-program">-</dd></div>
+            <div><dt>Date listed</dt><dd id="ck-f-listed">-</dd></div>
+            <div><dt>Checked at</dt><dd id="ck-f-time">-</dd></div>
+            <div><dt>List version</dt><dd class="mono" id="ck-f-version">-</dd></div>
+            <div><dt>List published by OFAC</dt><dd id="ck-f-published">-</dd></div>
+          </dl>
+          <div class="rcpt__sig ck__sig">
+            <span class="rcpt__sig-label">Ed25519 signature and hash link</span>
+            <code class="mono" id="ck-f-sig">-</code>
+            <code class="mono" id="ck-f-hash">-</code>
+            <span class="ck__demo" id="ck-demo" hidden>Demo key, authorizes nothing</span>
+          </div>
+          <div class="ck__actions">
+            <button type="button" class="tg-pill tg-pill--btn ck__btn" id="ck-verify" disabled>Verify this receipt</button>
+            <button type="button" class="tg-pill tg-pill--quiet ck__btn" id="ck-download" disabled>Download JSON</button>
+          </div>
+          <p class="ck__verify" id="ck-verify-out" data-state="idle" role="status" aria-live="polite">The verifier runs in this browser, with no network.</p>
+          <div class="ck__history">
+            <ol class="ck__chain" id="ck-chain" aria-label="Your checks, chained"></ol>
+            <p class="ck__history-line"><span id="ck-history-line">No checks yet.</span> <button type="button" class="ck__linkbtn" id="ck-clear" disabled>Clear history</button></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ck-notes tg-paper" aria-labelledby="ck-notes-title">
+      <div class="tg-wrap ck-notes__grid">
+        <h2 id="ck-notes-title">What this check does.</h2>
+        <ul class="ck-notes__list">
+          <li>Matches the exact address against the digital currency addresses on OFAC&rsquo;s SDN list. It does no name matching and no fuzzy matching.</li>
+          <li>Reads EVM, Tron and Bitcoin addresses and checks each one&rsquo;s own checksum. An address on another chain is matched only if it is on the list exactly as pasted.</li>
+          <li>Runs in this page. The list loads once and the address you paste is never sent anywhere.</li>
+          <li>Signs with a public demo key, so the receipt shows the format and says nothing about who signed it. Each receipt links to your previous one, kept in this browser&rsquo;s local storage.</li>
+          <li>Uses the list as bundled with this site. A real deployment downloads the current list. This is not a legal determination.</li>
+        </ul>
+        <p class="tg-cta"><a class="tg-pill" href="index.html#integrate">Integrate in 5 minutes</a> <a class="tg-link" href="app.html">Open the workspace</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot__inner">
+        <a class="brand brand--foot" href="./"><img src="favicon.svg" alt="" width="22" height="22"><span>Tollgate</span></a>
+        <p>Dayeon Kang, Founder</p>
+        <a href="mailto:dayeon603@gmail.com">dayeon603@gmail.com</a>
+      </div>
+      <nav class="foot__links" aria-label="Site">
+        <a href="./#product">Product</a>
+        <a href="check.html">Check an address</a>
+        <a href="app.html">Try it</a>
+        <a href="contact.html">Contact</a>
+        <a href="waitlist.html">Waitlist</a>
+        <a href="report.html">Report a problem</a>
+        <a href="docs.html">API</a>
+        <a href="faq.html">FAQ</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

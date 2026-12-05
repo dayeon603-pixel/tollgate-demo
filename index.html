@@ -13,8 +13,11 @@
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/site-apple.css">
   <link rel="stylesheet" href="css/showcase.css">
+  <link rel="stylesheet" href="css/check.css">
   <script src="js/showcase.js" defer></script>
   <script type="module" src="js/site.js"></script>
+  <script type="module" src="js/check-ui.js"></script>
+  <script type="module" src="js/integrate.js"></script>
 </head>
 <body class="sc">
   <a class="skip" href="#main">Skip to content</a>
@@ -26,8 +29,10 @@
         <span>Tollgate</span>
       </a>
       <nav class="nav__links" aria-label="Main">
+        <a href="#check">Check an address</a>
         <a href="#product">Product</a>
         <a href="#how">How it works</a>
+        <a href="#integrate">Integrate</a>
         <a href="docs.html">API</a>
         <a href="app.html">Try it</a>
         <a href="signin.html">Sign in</a>
@@ -45,8 +50,8 @@
           <h1>Signed proof of sanctions checks for stablecoins.</h1>
           <p class="tg-lead">Every screening decision gets a signed receipt that names the list it was checked against, and when. Anyone can verify it offline.</p>
           <p class="tg-cta">
-            <a class="tg-pill" href="app.html">Try the receipt check</a>
-            <a class="tg-link" href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">Request a walkthrough</a>
+            <a class="tg-pill" href="#check">Check an address</a>
+            <a class="tg-link" href="app.html">Open the workspace</a>
           </p>
         </div>
 
@@ -86,6 +91,66 @@
           </ol>
           <figcaption class="tg-fine">The three-receipt sample file, checked by the real verifier in this browser as the page loads. Payments are made up; the key is a public demo key.</figcaption>
         </figure>
+      </div>
+    </section>
+
+    <!-- Check an address: the instant tool. Runs the real list, signs with the published demo key, chains in localStorage. -->
+    <section class="ck tg-mist" id="check" aria-labelledby="ck-title">
+      <span class="tg-joint tg-joint--screen" aria-hidden="true"></span>
+      <div class="tg-wrap ck__grid">
+        <div class="ck__intro">
+          <h2 id="ck-title">Check an address.</h2>
+          <p class="tg-lead">Paste an EVM, Tron or Bitcoin address. It is checked against OFAC&rsquo;s sanctions list inside this page, and you get a signed receipt.</p>
+          <form class="ck__form" id="ck-form" novalidate autocomplete="off">
+            <label class="ck__label" for="ck-input">Address</label>
+            <div class="ck__row">
+              <input class="ck__input mono" id="ck-input" name="address" type="text" inputmode="text" spellcheck="false" autocapitalize="off" autocorrect="off" maxlength="256" placeholder="0x..., T..., 1... or bc1..." aria-describedby="ck-msg">
+              <button class="tg-pill tg-pill--btn ck__go" type="submit" id="ck-go" disabled>Check</button>
+            </div>
+            <p class="ck__msg" id="ck-msg" data-state="idle" role="status" aria-live="polite">Press Enter to check. Nothing leaves this browser.</p>
+          </form>
+          <div class="ck__examples" aria-labelledby="ck-ex-title">
+            <p class="ck__ex-title" id="ck-ex-title">Or try one from the OFAC list</p>
+            <ul class="ck__ex-list" id="ck-examples"></ul>
+          </div>
+          <p class="tg-fine" id="ck-list-line">Loading the OFAC list.</p>
+        </div>
+
+        <div class="rcpt ck__card" id="ck-card" data-state="idle" aria-label="Receipt for this check">
+          <div class="rcpt__head">
+            <div>
+              <p class="rcpt__label">Receipt</p>
+              <p class="rcpt__id"><span class="mono" id="ck-rid">none yet</span></p>
+            </div>
+            <span class="chip chip--neutral" id="ck-chip">Waiting</span>
+          </div>
+          <p class="ck__verdict" id="ck-verdict" role="status" aria-live="polite">Waiting for an address</p>
+          <dl class="rcpt__fields ck__fields">
+            <div class="ck__wide"><dt>Address checked</dt><dd class="mono" id="ck-f-address">-</dd></div>
+            <div class="ck__wide"><dt>Matched SDN entry</dt><dd id="ck-f-name">-</dd></div>
+            <div><dt>Address type</dt><dd id="ck-f-type">-</dd></div>
+            <div><dt>Program</dt><dd id="ck-f-program">-</dd></div>
+            <div><dt>Date listed</dt><dd id="ck-f-listed">-</dd></div>
+            <div><dt>Checked at</dt><dd id="ck-f-time">-</dd></div>
+            <div><dt>List version</dt><dd class="mono" id="ck-f-version">-</dd></div>
+            <div><dt>List published by OFAC</dt><dd id="ck-f-published">-</dd></div>
+          </dl>
+          <div class="rcpt__sig ck__sig">
+            <span class="rcpt__sig-label">Ed25519 signature and hash link</span>
+            <code class="mono" id="ck-f-sig">-</code>
+            <code class="mono" id="ck-f-hash">-</code>
+            <span class="ck__demo" id="ck-demo" hidden>Demo key, authorizes nothing</span>
+          </div>
+          <div class="ck__actions">
+            <button type="button" class="tg-pill tg-pill--btn ck__btn" id="ck-verify" disabled>Verify this receipt</button>
+            <button type="button" class="tg-pill tg-pill--quiet ck__btn" id="ck-download" disabled>Download JSON</button>
+          </div>
+          <p class="ck__verify" id="ck-verify-out" data-state="idle" role="status" aria-live="polite">The verifier runs in this browser, with no network.</p>
+          <div class="ck__history">
+            <ol class="ck__chain" id="ck-chain" aria-label="Your checks, chained"></ol>
+            <p class="ck__history-line"><span id="ck-history-line">No checks yet.</span> <button type="button" class="ck__linkbtn" id="ck-clear" disabled>Clear history</button></p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -216,6 +281,111 @@
       </div>
     </section>
 
+    <!-- Integrate: the real routes of the product, copy-ready -->
+    <section class="ig tg-night" id="integrate" aria-labelledby="ig-title">
+      <span class="tg-joint tg-joint--sign" aria-hidden="true"></span>
+      <div class="tg-wrap">
+        <div class="tg-split-head">
+          <h2 id="ig-title">Integrate in 5 minutes.</h2>
+          <p class="tg-lead">Call Tollgate before you release a transfer. You get a decision and a signed receipt to store with the case.</p>
+        </div>
+        <ol class="ig__steps">
+          <li class="ig__step">
+            <h3><span class="ig__n" aria-hidden="true">1</span>Run the console</h3>
+            <p>One process serves the web app and the API. Finish setup in the browser with the one-time token it prints.</p>
+            <div class="ig__bar"><span class="ig__file">shell</span><button type="button" class="ig__copy" data-copy-target="ig-code-run">Copy</button></div>
+            <pre class="ig__code"><code id="ig-code-run">sh run_console.sh      # one process serves the console and the API, port 8700</code></pre>
+          </li>
+          <li class="ig__step">
+            <h3><span class="ig__n" aria-hidden="true">2</span>Make an API key</h3>
+            <p>An admin makes a key in the console under Settings, API keys. It starts with <code>tg_</code> and is shown once. Give it the <code>screen</code> scope, and keep it out of source code and out of the browser.</p>
+          </li>
+          <li class="ig__step ig__step--wide">
+            <h3><span class="ig__n" aria-hidden="true">3</span>Screen a transfer</h3>
+            <p><code>POST /v1/screen</code> answers <code>ALLOW</code>, <code>HOLD</code> or <code>BLOCK</code> with the signed receipt. The same <code>Idempotency-Key</code> and body returns the first answer and signs nothing new, so a retry is safe.</p>
+            <div class="ig__tabs" data-tabs>
+              <div class="ig__tablist" role="tablist" aria-label="Language">
+                <button type="button" role="tab" id="ig-tab-curl" aria-controls="ig-pane-curl" aria-selected="true">curl</button>
+                <button type="button" role="tab" id="ig-tab-py" aria-controls="ig-pane-py" aria-selected="false" tabindex="-1">Python</button>
+                <button type="button" role="tab" id="ig-tab-js" aria-controls="ig-pane-js" aria-selected="false" tabindex="-1">JavaScript</button>
+              </div>
+            <div class="ig__pane" role="tabpanel" id="ig-pane-curl" aria-labelledby="ig-tab-curl">
+              <div class="ig__bar"><span class="ig__file">curl</span><button type="button" class="ig__copy" data-copy-target="ig-code-curl">Copy</button></div>
+              <pre class="ig__code"><code id="ig-code-curl">curl -s -X POST http://127.0.0.1:8700/v1/screen \
+  -H "Authorization: Bearer $TOLLGATE_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: payment-8841" \
+  -d &#39;{
+    "chain": "ETH", "asset": "USDC", "amount_usd": 250,
+    "originator_info_present": true,
+    "from_address": "0x1111111111111111111111111111111111111111",
+    "to_address": "0x0931cA4D13BB4ba75D9B7132AB690265D749a5E7",
+    "reference": "CASE-1042"
+  }&#39;</code></pre>
+            </div>
+            <div class="ig__pane" role="tabpanel" id="ig-pane-py" aria-labelledby="ig-tab-py" hidden>
+              <div class="ig__bar"><span class="ig__file">Python, requests</span><button type="button" class="ig__copy" data-copy-target="ig-code-py">Copy</button></div>
+              <pre class="ig__code"><code id="ig-code-py">import os
+import requests
+
+BASE = "http://127.0.0.1:8700"
+
+reply = requests.post(
+    f"{BASE}/v1/screen",
+    headers={
+        "Authorization": f"Bearer {os.environ[&#39;TOLLGATE_KEY&#39;]}",
+        "Idempotency-Key": "payment-8841",
+    },
+    json={
+        "chain": "ETH", "asset": "USDC", "amount_usd": 250,
+        "originator_info_present": True,
+        "from_address": "0x1111111111111111111111111111111111111111",
+        "to_address": "0x0931cA4D13BB4ba75D9B7132AB690265D749a5E7",
+        "reference": "CASE-1042",
+    },
+    timeout=10,
+)
+reply.raise_for_status()
+decision = reply.json()
+print(decision["outcome"], decision["receipt"]["receipt_id"])</code></pre>
+            </div>
+            <div class="ig__pane" role="tabpanel" id="ig-pane-js" aria-labelledby="ig-tab-js" hidden>
+              <div class="ig__bar"><span class="ig__file">JavaScript, Node 18 or newer</span><button type="button" class="ig__copy" data-copy-target="ig-code-js">Copy</button></div>
+              <pre class="ig__code"><code id="ig-code-js">const BASE = "http://127.0.0.1:8700";
+
+const reply = await fetch(`${BASE}/v1/screen`, {
+  method: "POST",
+  headers: {
+    "Authorization": `Bearer ${process.env.TOLLGATE_KEY}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": "payment-8841",
+  },
+  body: JSON.stringify({
+    chain: "ETH", asset: "USDC", amount_usd: 250,
+    originator_info_present: true,
+    from_address: "0x1111111111111111111111111111111111111111",
+    to_address: "0x0931cA4D13BB4ba75D9B7132AB690265D749a5E7",
+    reference: "CASE-1042",
+  }),
+});
+if (!reply.ok) throw new Error(`screen failed: ${reply.status}`);
+const decision = await reply.json();
+console.log(decision.outcome, decision.receipt.receipt_id);</code></pre>
+            </div>
+            </div>
+          </li>
+          <li class="ig__step ig__step--wide">
+            <h3><span class="ig__n" aria-hidden="true">4</span>Check the receipts yourself</h3>
+            <p><code>GET /v1/bundle</code> returns the chain in the format the offline verifier reads. <code>POST /v1/verify</code> needs no key.</p>
+            <div class="ig__bar"><span class="ig__file">shell</span><button type="button" class="ig__copy" data-copy-target="ig-code-bundle">Copy</button></div>
+            <pre class="ig__code"><code id="ig-code-bundle">curl -s http://127.0.0.1:8700/v1/bundle -H "Authorization: Bearer $TOLLGATE_KEY" -o bundle.json
+curl -s http://127.0.0.1:8700/v1/verify -H "Content-Type: application/json" --data-binary @bundle.json</code></pre>
+          </li>
+        </ol>
+        <p class="tg-fine">Tollgate records and decides. It never moves, freezes or blocks funds: acting on the decision stays with your system. Every route, scope and error is in the <a class="tg-link" href="docs.html">API reference</a>.</p>
+      </div>
+    </section>
+
     <!-- Closer -->
     <section class="tg-closer tg-paper" aria-labelledby="cta-title">
       <span class="tg-joint tg-joint--verify" aria-hidden="true"></span>
@@ -239,6 +409,7 @@
       </div>
       <nav class="foot__links" aria-label="Site">
         <a href="./#product">Product</a>
+        <a href="check.html">Check an address</a>
         <a href="app.html">Try it</a>
         <a href="contact.html">Contact</a>
         <a href="waitlist.html">Waitlist</a>

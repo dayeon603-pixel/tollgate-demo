@@ -2,19 +2,41 @@
 
 Usage: python3 scripts/build_ofac_bundle.py <tollgate-yc>/data/ofac_primary data/ofac_crypto_addresses.json
 
-Reads the parsed snapshot, its fetch record in confirmations.jsonl and the raw SDN.XML it came from,
+Reads the parsed snapshot, the programs of each entry from the raw SDN.XML, its fetch record in confirmations.jsonl and the raw SDN.XML it came from,
 and refuses to write unless the raw file's SHA-256 matches the recorded one. No network access.
 """
 from __future__ import annotations
 
 import gzip
 import hashlib
+import io
 import json
 import logging
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 log = logging.getLogger("build_ofac_bundle")
+
+
+def programs_by_uid(xml_bytes: bytes) -> dict[str, list[str]]:
+    """Reads each SDN entry's sanctions programs from the raw SDN.XML.
+
+    Args:
+        xml_bytes: the raw SDN.XML exactly as downloaded.
+    Returns:
+        entry uid to its program codes, in file order.
+    """
+    out: dict[str, list[str]] = {}
+    for _, node in ET.iterparse(io.BytesIO(xml_bytes), events=("end",)):
+        if node.tag.rsplit("}", 1)[-1] != "sdnEntry":
+            continue
+        uid = next((c.text for c in node if c.tag.rsplit("}", 1)[-1] == "uid"), None)
+        plist = next((c for c in node if c.tag.rsplit("}", 1)[-1] == "programList"), None)
+        if uid and plist is not None:
+            out[uid.strip()] = [p.text.strip() for p in plist if p.text and p.text.strip()]
+        node.clear()
+    return out
 
 
 def build(primary: Path, out: Path) -> None:
@@ -38,11 +60,19 @@ def build(primary: Path, out: Path) -> None:
     raws = sorted((primary / "raw").glob("SDN_*.xml.gz"))
     if len(raws) != 1:
         raise ValueError(f"expected one raw file, found {len(raws)}")
-    raw_sha = hashlib.sha256(gzip.open(raws[0]).read()).hexdigest()
+    raw_bytes = gzip.open(raws[0]).read()
+    raw_sha = hashlib.sha256(raw_bytes).hexdigest()
     if raw_sha != fetch["raw_sha256"] or raw_sha != snap["first_raw_sha256"]:
         raise ValueError("raw SDN.XML digest does not match the recorded digest")
+    programs = programs_by_uid(raw_bytes)
+    missing = sorted({e["uid"] for e in snap["entries"] if not programs.get(e["uid"])})
+    if missing:
+        raise ValueError(f"no program in the raw SDN.XML for uid(s) {missing[:5]}")
     entries = sorted(
-        ({"address": e["address"], "chain": e["chain"], "name": e["name"], "uid": e["uid"]} for e in snap["entries"]),
+        (
+            {"address": e["address"], "chain": e["chain"], "name": e["name"], "uid": e["uid"], "programs": programs[e["uid"]]}
+            for e in snap["entries"]
+        ),
         key=lambda e: (e["address"].lower(), e["chain"], e["uid"]),
     )
     bundle = {
