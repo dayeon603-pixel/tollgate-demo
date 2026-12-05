@@ -44,18 +44,13 @@ function compounds(ctx) {
   const tile = (id, route, label, value, sub, tag, params = {}) => h('a', { class: 'compound', id, href: `#${route}`, on: { click: () => ctx.setParams(route, params) } },
     h('span', { class: 'compound__label', text: label }), h('span', { class: 'compound__value', id: `${id}-v`, text: value }), h('span', { class: 'compound__sub', id: `${id}-s`, text: sub }), tag);
   const archive = tile('cp-archive', 'archive', 'History nobody can backfill', '...', 'Time-stamped OFAC postings', chip('Real data', 'ok'));
-  const proof = tile('cp-proof', 'proofgap', 'Public proof gap', '...', 'USDC freezes on Ethereum', chip('Real data', 'ok'));
+  const proof = tile('cp-proof', 'proofgap', 'Public proof gap', 'Retired', 'An earlier figure was wrong', chip('Retired', 'neutral'));
   void loadMoatData('archive').then((a) => {
     archive.querySelector('#cp-archive-v').textContent = `${a.postings.length} postings`;
     archive.querySelector('#cp-archive-s').textContent = `${a.live_proof.anchored} of ${a.live_proof.receipts} receipts anchored`;
     notes.archive.textContent = `History nobody can backfill: ${a.postings.length} OFAC postings time-stamped, real. ${a.live_proof.anchored} of ${a.live_proof.receipts} receipts anchored in Bitcoin blocks. Real.`;
   }).catch(() => { archive.querySelector('#cp-archive-v').textContent = 'unavailable'; });
-  void loadMoatData('proofgap').then((p) => {
-    const row = p.rows.find((r) => r.stream === 'USDC (Ethereum)' && r.subset.startsWith('after'));
-    proof.querySelector('#cp-proof-v').textContent = row.gap.split(' ')[0];
-    proof.querySelector('#cp-proof-s').textContent = `${row.gap.slice(row.gap.indexOf('['))}, n=${row.n}`;
-    notes.proof.textContent = `Public proof gap: ${row.gap.slice(row.gap.indexOf('['))} of ${row.n} USDC freezes on Ethereum after 2023-12-09 have no provable order from public data.`;
-  }).catch(() => { proof.querySelector('#cp-proof-v').textContent = 'unavailable'; });
+  notes.proof.textContent = 'Public proof gap: retired. An earlier figure read only OFAC\u2019s dated recent-actions pages. OFAC\u2019s timed Sanctions List Service orders the USDC freezes.';
   return h('section', { class: 'compounds', id: 'dash-compounds', 'aria-labelledby': 'dash-compounds-h' },
     h('h2', { class: 'compounds__title', id: 'dash-compounds-h', text: 'Network and proof' }),
     h('div', { class: 'compounds__grid' },

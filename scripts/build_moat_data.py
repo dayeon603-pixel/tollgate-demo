@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds data/archive.json and data/proofgap.json from the Tollgate research repos (read only).
+"""Builds data/archive.json from the Tollgate research repos (read only).
 
 Usage: python3 scripts/build_moat_data.py [--yc DIR] [--network DIR] [--out DIR]
 
@@ -25,12 +25,10 @@ DEFAULT_OUT = Path(__file__).resolve().parent.parent / "data"
 
 LIVE = "results/live_proof"
 ANCHORING = "results/anchoring"
-PROOF_GAP = "results/proof_gap"
 SEAL = "results/shared_receipts/real_seal"
 PRIMARY = "data/ofac_primary"
 MIRROR = "designation_receipts.provenance.json"
 FETCH_PATTERN = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) publish (\d{2}/\d{2}/\d{4})")
-STREAM_ROW = re.compile(r"^\| (?P<stream>[^|]+) \| (?P<subset>[^|]+) \| (?P<n>\d+) \((?P<designations>\d+)\) \| (?P<a>[^|]+) \| (?P<b>[^|]+) \| (?P<c>[^|]+) \| \*\*(?P<gap>[^|*]+)\*\* \| (?P<m>[^|]+) \|$")
 
 
 def sha256_file(path: Path) -> str:
@@ -101,11 +99,9 @@ def build_fetches(yc: Path) -> dict:
 def build_live_summary(yc: Path) -> dict:
     """Counts the live proof reports, from its summary.json."""
     s = json.loads((yc / LIVE / "summary.json").read_text())
-    text = (yc / LIVE / "LIVE_PROOF.md").read_text()
-    headline = next(line for line in text.splitlines() if line.startswith("**Headline:**")).replace("**Headline:** ", "")
     return {
-        "headline": headline, "t0": s["t0"], "t1": s["t1"], "receipts": s["receipts"], "anchored": s["anchored"],
-        "bitcoin_confirmed": s["bitcoin_confirmed"], "N": s["N"], "k": s["k"], "M": s["M"],
+        "t0": s["t0"], "t1": s["t1"], "receipts": s["receipts"], "anchored": s["anchored"],
+        "bitcoin_confirmed": s["bitcoin_confirmed"],
         "batches": len(json.loads((yc / LIVE / "inputs/anchor_verification.json").read_text())),
         "source": ref(yc, f"{LIVE}/LIVE_PROOF.md"), "summary": ref(yc, f"{LIVE}/summary.json"),
     }
@@ -141,43 +137,15 @@ def build_archive(yc: Path, network: Path) -> dict:
     }
 
 
-def build_proof_gap(yc: Path) -> dict:
-    """Rows of the proof-gap table exactly as REPORT.md prints them, plus the counts behind each row."""
-    text = (yc / PROOF_GAP / "REPORT.md").read_text()
-    report = json.loads((yc / PROOF_GAP / "report.json").read_text())
-    rows = []
-    for line in text.splitlines():
-        m = STREAM_ROW.match(line)
-        if not m:
-            continue
-        stream, subset = m["stream"].strip(), m["subset"].strip()
-        key = "after_2023_12_09" if subset.startswith("after") else "all"
-        counts = report["streams"][stream][key]
-        rows.append({
-            "stream": stream, "subset": subset, "n": int(m["n"]), "designations": int(m["designations"]),
-            "A": m["a"].strip(), "B": m["b"].strip(), "C": m["c"].strip(), "gap": m["gap"].strip(), "M": m["m"].strip(), "counts": counts["counts"],
-        })
-    if len(rows) != 6:
-        raise ValueError(f"expected 6 rows in the proof-gap table, found {len(rows)}")
-    return {
-        "schema": 1, "rows": rows,
-        "definitions": text.splitlines()[2], "adds": next(line for line in text.splitlines() if line.startswith("What a Tollgate receipt adds")),
-        "not_checked": next(line for line in text.splitlines() if line.startswith("Not checked")),
-        "bootstrap": report["streams"]["USDC (Ethereum)"]["all"]["bootstrap"],
-        "source": ref(yc, f"{PROOF_GAP}/REPORT.md"), "source_json": ref(yc, f"{PROOF_GAP}/report.json"), "prereg": report["prereg"],
-        "live": build_live_summary(yc),
-    }
-
-
 def main() -> int:
-    """Writes both files and logs what was read."""
+    """Writes the file and logs what was read."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--yc", type=Path, default=DEFAULT_YC)
     parser.add_argument("--network", type=Path, default=DEFAULT_NETWORK)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     yc, network = args.yc.expanduser(), args.network.expanduser()
-    for name, data in (("archive.json", build_archive(yc, network)), ("proofgap.json", build_proof_gap(yc))):
+    for name, data in (("archive.json", build_archive(yc, network)),):
         path = args.out / name
         path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
         log.info("wrote %s (%d bytes)", path, path.stat().st_size)

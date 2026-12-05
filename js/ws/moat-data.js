@@ -1,13 +1,13 @@
 /**
- * Loads the real-data files behind the List archive and Proof gap views (data/archive.json and
- * data/proofgap.json, built by scripts/build_moat_data.py). Each is fetched once from this site's own
+ * Loads the real-data files behind the List archive view (data/archive.json, built by
+ * scripts/build_moat_data.py). It is fetched once from this site's own
  * origin and kept for the session.
  */
 const cache = new Map();
-const NAMES = ['archive', 'proofgap'];
+const NAMES = ['archive'];
 
 /**
- * Args: name, "archive" or "proofgap".
+ * Args: name, "archive".
  * Returns: the parsed JSON.
  * Raises: Error with a plain message when the file is missing or malformed.
  */

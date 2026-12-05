@@ -246,21 +246,13 @@
 
 /* ---- numbers: sentences with the figure inline, one small annotated chart -------------------- */
 .tg-numbers { padding: clamp(80px, 10vw, 140px) 0; }
-.tg-numbers__grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 100px); align-items: end; }
+.tg-numbers__grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 .tg-facts { margin: clamp(28px, 4vw, 44px) 0 0; }
 .tg-fact { padding: 20px 0; border-top: 1px solid var(--tg-hair); }
 .tg-fact dd { margin: 0; }
 .tg-fact dd > p:first-child { font-family: var(--display); font-size: clamp(21px, 2vw, 26px); line-height: 1.3; letter-spacing: -0.02em; color: var(--tg-ink); max-width: 34ch; text-wrap: pretty; }
 .tg-fact strong { color: var(--tg-teal-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 .tg-basis { margin-top: 6px; font-size: 13px; color: var(--tg-dim); }
-.tg-figure { margin: 0; padding: 24px 24px 20px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--tg-hair); }
-.tg-tally { display: block; width: 100%; height: auto; overflow: visible; }
-.tg-tally .is-yes { fill: var(--tg-teal); }
-.tg-tally .is-no { fill: none; stroke: #9aaba4; stroke-width: 1.5; stroke-dasharray: 3 3; }
-.tg-tally__brace { fill: none; stroke: #9aaba4; stroke-width: 1.2; }
-.tg-tally__title { font-family: var(--display); font-size: 15px; font-weight: 600; fill: var(--tg-ink); }
-.tg-tally__label { font-family: var(--sans); font-size: 12.5px; fill: var(--tg-dim); }
-.tg-figure .tg-fine { margin-top: 14px; }
 
 /* ---- how it works: a chain of three steps ------------------------------------------------------- */
 .tg-how { padding: clamp(80px, 10vw, 140px) 0; }

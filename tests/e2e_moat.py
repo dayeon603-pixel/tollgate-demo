@@ -75,7 +75,7 @@ def main(base: str, shots: Path) -> int:
         open_view(page, base, "dashboard")
         expect(page.inner_text("#cp-network-v").strip().isdigit(), "dashboard shows re-screens avoided as a number")
         expect("Re-screens avoided via accepted receipts (demo)" in page.inner_text("#cp-network"), "dashboard tile has the required label")
-        page.wait_for_selector("#cp-proof-v:has-text('93.4%')")
+        page.wait_for_selector("#cp-proof-v:has-text('Retired')")
         expect("232 of 232" in page.inner_text("#cp-archive-s") or "232 of 232" in page.inner_text("#cp-archive"), "archive tile shows real anchored count")
         for tile, route in (("cp-network", "network"), ("cp-archive", "archive"), ("cp-proof", "proofgap")):
             page.click(f"#{tile}")

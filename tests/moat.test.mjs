@@ -2,9 +2,11 @@
 // Run: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { createWorkspace } from '../js/ws/session.js';
 import { WorkspaceError, PERMISSIONS } from '../js/ws/engine.js';
 import { loadDemoNetwork, receiveInbound, runGate, runGatePreset, shareEnv } from '../js/ws/net-flow.js';
@@ -13,7 +15,6 @@ import { checkReceipt } from '../js/ws/receipt-check.js';
 import { evaluateGate } from '../js/ws/gate.js';
 import { gateSummary, networkSummary } from '../js/ws/net-metrics.js';
 import { compact, niceMax4 } from '../js/ws/chartx.js';
-import { parseInterval } from '../js/ws/view-proofgap.js';
 import { timelineMarks } from '../js/ws/view-archive.js';
 import { CVD_KINDS, GROUPS, MIN_CONTRAST, MIN_DELTA_E, PALETTE, SURFACE, contrast, minSeparation } from '../js/ws/palette-colors.js';
 
@@ -165,22 +166,14 @@ test('seeded network history has every refusal reason and a verifying ledger', a
 const YC = `${homedir()}/ventures/tollgate-yc`;
 const NET = `${homedir()}/ventures/tollgate-network`;
 const archive = JSON.parse(readFileSync(new URL('../data/archive.json', import.meta.url), 'utf8'));
-const proof = JSON.parse(readFileSync(new URL('../data/proofgap.json', import.meta.url), 'utf8'));
 const sha = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
-test('archive and proof-gap data carry the source hashes and the headline numbers', () => {
+test('archive data carries the source hashes and the anchored counts', () => {
   assert.equal(archive.postings.length, 10);
   assert.equal(archive.live_proof.anchored, 232);
   assert.equal(archive.seals.seals.every((s) => s.bitcoin_height === 974328), true);
   assert.equal(archive.snapshot.list_digest, list.list_digest);
   assert.equal(archive.snapshot.raw_sha256, list.raw_sha256);
-  const head = proof.rows.find((r) => r.stream === 'USDC (Ethereum)' && r.subset.startsWith('after'));
-  assert.equal(head.gap, '93.4% [86.7%, 100.0%]');
-  assert.equal(head.n, 61);
-  assert.deepEqual(parseInterval(head.gap), { point: 93.4, lo: 86.7, hi: 100 });
-  assert.equal(proof.rows.find((r) => r.stream === 'USDT (Tron)' && r.subset === 'all').n, 331);
-  assert.equal(proof.live.k, 7);
-  assert.equal(proof.live.N, 10);
   assert.ok(timelineMarks(archive).length > 30);
 });
 
@@ -189,9 +182,6 @@ test('archive data matches the source files when they are on this machine', { sk
     assert.equal(sha(`${YC}/${ref.path}`), ref.sha256, ref.path);
   }
   assert.equal(sha(`${NET}/${archive.seals.source.path}`), archive.seals.source.sha256);
-  assert.equal(sha(`${YC}/${proof.source.path}`), proof.source.sha256);
-  const report = readFileSync(`${YC}/${proof.source.path}`, 'utf8');
-  for (const r of proof.rows) assert.ok(report.includes(`| ${r.stream} | ${r.subset} |`) && report.includes(`**${r.gap}**`), r.stream);
   const ledger = readFileSync(`${YC}/results/live_proof/inputs/ledger.jsonl`, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   for (const p of archive.postings) assert.equal(ledger.find((r) => r.receipt_id === p.receipt_id).action.params.content_sha256, p.content_sha256);
 });
@@ -226,4 +216,13 @@ test('axis maximum gives round ticks and compact axis numbers drop a trailing .0
   assert.equal(compact(300000), '300k');
   assert.equal(compact(1_000_000), '1M');
   assert.equal(compact(null), '-');
+});
+
+test('the retired proof-gap claim is gone from the site', () => {
+  const files = execFileSync('git', ['ls-files'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }).split('\n')
+    .filter((f) => /\.(html|js|mjs|json|md|css)$/.test(f) && !f.startsWith('js/vendor/') && f !== 'tests/moat.test.mjs');
+  for (const f of files) {
+    const text = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, /93(\.4)? ?%|7 of 10/, `${f} still quotes the retired proof-gap figure`);
+  }
 });

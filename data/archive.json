@@ -1,15 +1,11 @@
 {
  "schema": 1,
  "live_proof": {
-  "headline": "Since 2026-10-26T05:51:19Z, 7 of 10 freezes of a newly listed address we saw have a provable order against their listing from our anchored receipts.",
   "t0": "2026-10-26T05:51:19Z",
   "t1": "2026-10-30T10:27:15Z",
   "receipts": 232,
   "anchored": 232,
   "bitcoin_confirmed": 232,
-  "N": 10,
-  "k": 7,
-  "M": 0,
   "batches": 20,
   "source": {
    "path": "results/live_proof/LIVE_PROOF.md",
