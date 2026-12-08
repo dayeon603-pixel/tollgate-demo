@@ -118,6 +118,7 @@ function checkChips(c) {
     cell('Wallet', c.walletState === 'pass' ? 'ok' : c.walletState === 'fail' ? 'bad' : 'wait', c.walletDetail),
     cell('Hybrid', c.pqState === 'pass' ? 'ok' : c.pqState === 'fail' ? 'bad' : c.pqState === 'unpinned' ? 'warn' : 'wait', c.pqDetail),
     cell('Clearance', ['pass', 'rejected'].includes(c.clearanceState) ? 'ok' : c.clearanceState === 'fail' ? 'bad' : c.clearanceState === 'unchecked' ? 'warn' : 'wait', c.clearanceDetail),
+    cell('Request id', c.idempotencyState === 'pass' ? 'ok' : c.idempotencyState === 'fail' ? 'bad' : 'wait', c.idempotencyDetail),
   ];
 }
 
@@ -153,6 +154,7 @@ function failures(result) {
     add('wallet proof', c.walletOk, c.walletDetail);
     add('hybrid signature', c.pqOk, c.pqDetail);
     add('clearance', c.clearanceOk, c.clearanceDetail);
+    add('request id', c.idempotencyOk, c.idempotencyDetail);
   });
   return items;
 }

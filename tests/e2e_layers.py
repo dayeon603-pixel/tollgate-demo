@@ -1,6 +1,6 @@
 """End-to-end check of "Check a full bundle" (the Verify receipts view of app.html) in headless Chromium.
 
-Usage: python3 tests/e2e_layers.py <base-url-ending-in-slash> <screenshot-dir>
+Usage: [E2E_BROWSER=chromium|webkit|firefox] python3 tests/e2e_layers.py <base-url-ending-in-slash> <screenshot-dir>
 Covers: the sample bundle (labelled as sample), PASS with every pin; the amount changed and FAIL; the
 sample files opened as a visitor's own (labelled as theirs), with and without pins, PASS and PASS with N
 unchecked (not a pass); a wrong pin and FAIL; an unreadable file; a bundle alone failing as the command line
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import sys
 from pathlib import Path
@@ -17,11 +18,20 @@ from pathlib import Path
 from playwright.sync_api import Page, sync_playwright
 
 log = logging.getLogger("e2e_layers")
+BROWSER = os.environ.get("E2E_BROWSER", "chromium")
 DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "layers_sample"
 FILES = [p for p in sorted(SAMPLE.glob("*.json")) if p.name != "log_keys.json"]
 failures: list[str] = []
+# WebKit reports this for any <select> on a page whose style-src has no 'unsafe-inline' (its own form-control
+# styling is applied as an inline sheet). Reproduced on a two-line page with one <select> and nothing else; the
+# select renders correctly. It is filtered in WebKit only and only this exact text; every other console error fails.
+WEBKIT_SELECT_CSP = "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+
+
+def is_console_error(m) -> bool:
+    return m.type == "error" and not (BROWSER == "webkit" and m.text == WEBKIT_SELECT_CSP)
 
 
 def expect(cond: bool, what: str) -> None:
@@ -52,9 +62,9 @@ def main(base: str, shots: Path) -> int:
     foreign: list[str] = []
     pins = json.loads((SAMPLE / "log_keys.json").read_text(encoding="utf-8"))
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = getattr(p, BROWSER).launch()
         page = browser.new_page(viewport=DESKTOP)
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("console", lambda m: errors.append(m.text) if is_console_error(m) else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("request", lambda r: foreign.append(r.url) if not r.url.startswith(base) and not r.url.startswith(("data:", "blob:")) else None)
         open_card(page, base)
@@ -116,8 +126,8 @@ def main(base: str, shots: Path) -> int:
         expect(state(page) == "neutral", "a file the card does not know is named, not guessed")
         browser.close()
 
-        phone = p.chromium.launch().new_page(viewport=PHONE)
-        phone.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        phone = getattr(p, BROWSER).launch().new_page(viewport=PHONE)
+        phone.on("console", lambda m: errors.append(m.text) if is_console_error(m) else None)
         phone.on("request", lambda r: foreign.append(r.url) if not r.url.startswith(base) and not r.url.startswith(("data:", "blob:")) else None)
         open_card(phone, base)
         phone.click("#ly-sample")

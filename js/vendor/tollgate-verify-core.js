@@ -244,6 +244,7 @@ const PQ_PARAM = "pq", PQ_ALG = "ML-DSA-65";
 const PQ_CONTEXT = enc.encode("tollgate-receipt-hybrid/1");
 const STH_CONTEXT = enc.encode("tollgate-sth/1");
 const WITNESS_CONTEXT = "tollgate-witness/2";
+const WITNESS_PQ_CONTEXT = "tollgate-witness-hybrid/1";
 const CLEARANCE_CONTEXT = "tollgate-clearance/1";
 const CLEARANCE_CORE = ["hold_receipt_hash", "decision", "reason_code", "cleared_at", "clearance_id"];
 const CLEARANCE_ALLOWED = new Set([...CLEARANCE_CORE, "approvals", "pq", "idempotency_key"]);
@@ -1123,13 +1124,28 @@ function checkConsistency(older, newer, pathHex){
   return [false, "no valid consistency proof: the newer head does not extend the older one"];
 }
 function validateWitnessPolicy(raw){
-  requireExactKeys(raw, ["threshold", "witnesses"], ["threshold", "witnesses"], "witness policy");
+  requireExactKeys(raw, ["threshold", "witnesses", "pq_keys", "hybrid"], ["threshold", "witnesses"], "witness policy");
   requireInt(raw.threshold, "threshold", 1);
   if (!Array.isArray(raw.witnesses) || raw.witnesses.some(k => typeof k !== "string")) throw new InputError("witnesses: must be a list of strings");
   for (const k of raw.witnesses) if (!isLowerHex(k, ED25519_KEY_HEX)) throw new InputError("a witness key is 64 lowercase hex digits (Ed25519)");
   if (new Set(raw.witnesses).size !== raw.witnesses.length) throw new InputError("witness keys must be distinct");
   if (raw.threshold > raw.witnesses.length) throw new InputError("threshold is larger than the number of witnesses");
-  return {threshold: raw.threshold, witnesses: raw.witnesses};
+  const pqKeys = new Map();
+  if (raw.pq_keys !== undefined){
+    if (!isPlainObject(raw.pq_keys)) throw new InputError("pq_keys: must be an object");
+    for (const [w, k] of Object.entries(raw.pq_keys)){
+      if (!raw.witnesses.includes(w)) throw new InputError("an ML-DSA key is pinned for a key that is not a policy witness");
+      if (typeof k !== "string" || !isLowerHex(k, ML_DSA_65_KEY_HEX)) throw new InputError("a witness ML-DSA-65 key is 3904 lowercase hex digits (1952 bytes)");
+      pqKeys.set(w, k);
+    }
+  }
+  let hybrid = false;
+  if (raw.hybrid !== undefined){
+    if (typeof raw.hybrid !== "boolean") throw new InputError("hybrid: must be true or false");
+    hybrid = raw.hybrid;
+  }
+  if (hybrid && raw.witnesses.some(k => !pqKeys.has(k))) throw new InputError("a hybrid policy pins an ML-DSA-65 key for every witness");
+  return {threshold: raw.threshold, witnesses: raw.witnesses, pqKeys, hybrid};
 }
 function cosignMessage(head){
   return enc.encode(`${WITNESS_CONTEXT}\n${head.log_id}\n${head.tree_size}\n${head.root_hash}\n${head.log_public_key}\n${head.pq_public_key}\n`);
@@ -1140,9 +1156,18 @@ function verifyCosignatures(head, cosignatures, policy){
     if (!policy.witnesses.includes(c.witness_id) || valid.has(c.witness_id)) continue;
     let ok = false;
     try { ok = noble().ed25519.verify(hexBytes(c.signature), message, hexBytes(c.witness_id), {zip215: false}); } catch (e){ ok = false; }
-    if (ok) valid.add(c.witness_id);
+    if (!ok) continue;
+    if (policy.hybrid && !c.pq_signature) continue;
+    const pqKey = policy.pqKeys.get(c.witness_id);
+    if (c.pq_signature && pqKey !== undefined){
+      let pqOk = false;
+      try { pqOk = noble().ml_dsa65.verify(hexBytes(c.pq_signature), concatBytes(message, hexBytes(c.signature)), hexBytes(pqKey), {context: enc.encode(WITNESS_PQ_CONTEXT)}); } catch (e){ pqOk = false; }
+      if (!pqOk) continue;
+    }
+    valid.add(c.witness_id);
   }
-  return [valid.size >= policy.threshold, `${valid.size} of ${policy.witnesses.length} policy witnesses cosigned, ${policy.threshold} required`];
+  const scope = policy.hybrid ? ", both the Ed25519 and the ML-DSA-65 half required" : "";
+  return [valid.size >= policy.threshold, `${valid.size} of ${policy.witnesses.length} policy witnesses cosigned, ${policy.threshold} required${scope}`];
 }
 function validateTransparencyDoc(raw){
   requireExactKeys(raw, ["format", "tree_head", "cosignatures", "proofs", "consistency"], ["format", "tree_head"], "transparency");
@@ -1151,10 +1176,11 @@ function validateTransparencyDoc(raw){
   const cos = (raw.cosignatures === undefined ? [] : raw.cosignatures);
   if (!Array.isArray(cos)) throw new InputError("cosignatures: must be a list");
   const cosignatures = cos.map((c, i) => {
-    requireExactKeys(c, ["witness_id", "signature"], ["witness_id", "signature"], `cosignatures[${i}]`);
+    requireExactKeys(c, ["witness_id", "signature", "pq_signature"], ["witness_id", "signature"], `cosignatures[${i}]`);
     requireString(c.witness_id, "witness_id"); requireString(c.signature, "signature");
+    if (c.pq_signature !== undefined) requireString(c.pq_signature, "pq_signature");
     if (!isLowerHex(c.witness_id, ED25519_KEY_HEX)) throw new InputError("a witness id is 64 lowercase hex digits (Ed25519)");
-    return {witness_id: c.witness_id, signature: c.signature};
+    return {witness_id: c.witness_id, signature: c.signature, pq_signature: c.pq_signature === undefined ? "" : c.pq_signature};
   });
   const pr = (raw.proofs === undefined ? [] : raw.proofs);
   if (!Array.isArray(pr)) throw new InputError("proofs: must be a list");
@@ -1318,11 +1344,25 @@ function verifyBundleChecks(bundle, ctx){
       } else decided.set(held, r.seq);
     }
   });
+  // One request id is one receipt.
+  const requestIds = new Map();
+  bundle.receipts.forEach((r, i) => {
+    const c = checks[i], key = r.action.params.idempotency_key;
+    c.idempotencyOk = true; c.idempotencyState = "none"; c.idempotencyDetail = "no request id in this receipt";
+    if (typeof key !== "string") return;
+    if (requestIds.has(key)){
+      c.idempotencyOk = false; c.idempotencyState = "fail";
+      c.idempotencyDetail = `the request id was already used by the receipt at seq ${requestIds.get(key)}: one request id is one receipt`;
+    } else {
+      requestIds.set(key, r.seq);
+      c.idempotencyState = "pass"; c.idempotencyDetail = "no earlier receipt carries this request id";
+    }
+  });
   for (const c of checks){
     c.unchecked = [];
     if (c.clearanceState === "unchecked") c.unchecked.push("clearance");
     if (c.pqState === "unpinned") c.unchecked.push("hybrid");
-    c.allOk = c.signatureOk && c.hashOk && c.chainOk && c.boundOk && c.replayOk !== false && c.walletOk && c.pqOk && c.clearanceOk;
+    c.allOk = c.signatureOk && c.hashOk && c.chainOk && c.boundOk && c.replayOk !== false && c.walletOk && c.pqOk && c.clearanceOk && c.idempotencyOk;
   }
   return {checks, hashes, rulebookOk, rulebookDetail};
 }
@@ -1445,6 +1485,7 @@ function run(inputs){
       if (!c.walletOk) lines.push("        wallet:    " + c.walletDetail);
       if (!c.pqOk) lines.push("        hybrid:    " + c.pqDetail);
       if (!c.clearanceOk) lines.push("        clearance: " + c.clearanceDetail);
+      if (!c.idempotencyOk) lines.push("        request id: " + c.idempotencyDetail);
     }
     if (c.pqState === "pass") lines.push("        hybrid signature (Ed25519 + ML-DSA-65) verified, key pinned");
     else if (c.pqState === "unpinned") lines.push("        hybrid: [not checked] " + c.pqDetail);

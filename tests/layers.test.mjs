@@ -112,3 +112,20 @@ test('labels: the card says what is sample and what is the visitor\'s, and the p
   const html = await read('app.html');
   assert.match(html, /id="ly-card"/);
 });
+
+// One request id is one receipt. The bundles are minted by the Tollgate repository's test kit; the command
+// line's own output is recorded in tests/fixtures/request_id_parity.json (scripts/gen_request_id_parity.py).
+const requestIds = JSON.parse(await read('tests/fixtures/request_id_parity.json'));
+for (const [name, want] of Object.entries(requestIds)) {
+  test(`request ids: ${name} gives the command line's exit code and report`, () => {
+    const result = run({ ...NOTHING, bundle: want.bundle });
+    assert.equal(result.exit, want.exit, `${name}: exit code`);
+    assert.deepEqual(result.lines, want.lines, `${name}: report`);
+  });
+}
+
+test('request ids: a repeated id fails the later receipt and names the first', () => {
+  const want = requestIds['one request id on two receipts'];
+  assert.equal(want.exit, 1);
+  assert.ok(want.lines.some((l) => l.includes('request id: the request id was already used by the receipt at seq 0')));
+});

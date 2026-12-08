@@ -35,7 +35,7 @@ and `verify.html` run the same checks as the `tollgate-verify` command line. Use
 | File | SHA-256 | What it is |
 |---|---|---|
 | `tollgate-noble.js` | `40a6b00c2f98ef7b8f7bed69b4f5d2a4e2610643255cdf2810e535f29f96a0dc` | Ed25519 verify, ML-DSA-65 verify and SHA-256 from `@noble/curves` 2.4.0, `@noble/post-quantum` 0.7.1 and `@noble/hashes` 2.4.0 (MIT, Paul Miller), bundled by esbuild 0.28.2; sets `globalThis.__tollgateNoble` |
-| `tollgate-verify-core.js` | `29b9a1b560a31bbe71900c4634468eb46ef49a47e0a5b30d4571cb3ae888f790` | the verifier: admission, canonical JSON, every check, the report; exports `run` |
+| `tollgate-verify-core.js` | `969d1bc7e59570cba27851f8cfff68a4892cb06774195c8c4f60a3cdcbf5f1c4` | the verifier: admission, canonical JSON, every check, the report; exports `run` |
 
 The package versions, their npm integrity hashes and the build steps are in `web/vendor/README.md` of the
 Tollgate repository. The post-quantum code is not written here or there: ML-DSA-65 is the audited library's.
