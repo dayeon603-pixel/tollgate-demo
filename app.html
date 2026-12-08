@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/design.css">
   <link rel="stylesheet" href="css/apple.css">
+  <link rel="stylesheet" href="css/layers.css">
   <script defer src="js/vendor/echarts.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
@@ -265,6 +266,33 @@
               <p class="raw__hint">Edit any field, then press Verify chain.</p>
               <textarea id="tg-file" class="file" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="tg-raw-status"></textarea>
             </details>
+
+            <section class="card" id="ly-card" aria-labelledby="ly-title">
+              <div class="card__head">
+                <h2 class="card__title" id="ly-title">Check a full bundle</h2>
+                <p class="card__sub">Every layer, in this browser, with the same code as the command line.</p>
+              </div>
+              <p class="notice" id="ly-label" data-kind="sample"></p>
+              <div class="toolbar">
+                <button type="button" class="btn btn--primary" id="ly-sample">Check the sample bundle</button>
+                <button type="button" class="btn" id="ly-check" disabled>Check again</button>
+                <button type="button" class="btn" id="ly-tamper" disabled hidden>Change one amount, then check</button>
+                <button type="button" class="btn" id="ly-clear" disabled>Clear</button>
+              </div>
+              <div class="drop" id="ly-drop">
+                <input type="file" id="ly-files-input" class="sr" accept=".json,application/json" multiple>
+                <label for="ly-files-input" class="drop__label"><strong>Open your own bundle</strong><span>Choose the files of an engine export together: bundle.json, and the rulebook, signatures, transparency, witness, approver and sealed-record files beside it. They are read in this browser and never uploaded.</span></label>
+              </div>
+              <ul class="plain ly-files" id="ly-files"></ul>
+              <div class="ly-pins">
+                <label class="ly-pin" for="ly-logkey"><span>Log operator Ed25519 key (hex)</span><input class="input mono" id="ly-logkey" type="text" spellcheck="false" autocomplete="off"></label>
+                <label class="ly-pin" for="ly-logpq"><span>Log operator ML-DSA-65 key (hex)</span><input class="input mono" id="ly-logpq" type="text" spellcheck="false" autocomplete="off"></label>
+                <label class="ly-tick"><input type="checkbox" id="ly-hybrid"> Require hybrid signatures under a pinned key</label>
+                <label class="ly-tick"><input type="checkbox" id="ly-pii"> Fail personal data in the clear</label>
+              </div>
+              <div class="banner" id="ly-result" data-state="idle" role="status" aria-live="polite"></div>
+              <div id="ly-out"></div>
+            </section>
           </section>
 
           <section class="view" data-view="about" hidden>

@@ -6,6 +6,7 @@
  */
 import { SAMPLE_PUBLIC_KEY, ed25519Available, signedReason, verifyText } from './verifier.js';
 import { initStart } from './start.js';
+import { initLayers } from './layers-ui.js';
 import { contextFragment } from './forms.js';
 import { initWorkspace, WS_ROUTES } from './ws/workspace.js';
 import { PREFS_KEY, readJson } from './ws/persist.js';
@@ -1250,6 +1251,7 @@ async function start() {
     },
   });
   if (Object.hasOwn(WS_ROUTES, state.route)) workspace.show(state.route);
+  initLayers();
   void initStart({
     openInVerifier(text, listDate, kind) {
       if (state.phase !== 'ready') return;

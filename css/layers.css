@@ -1,0 +1,14 @@
+/* The full-bundle check in the Verify receipts view (js/layers-ui.js). Classes only: the CSP forbids inline styles. */
+#ly-card { display: grid; gap: 10px; }
+#ly-label[data-kind='sample'] { padding: 6px 10px; border: 1px solid var(--warn-line); border-radius: var(--radius); background: var(--warn-bg); color: var(--ink); }
+#ly-label[data-kind='yours'] { padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sunken); }
+.ly-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.ly-pins { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 16px; align-items: end; }
+.ly-pin { display: grid; gap: 3px; font-size: 12px; color: var(--dim); }
+.ly-tick { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.ly-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.ly-chips .chip { font-size: 11px; padding: 0 6px; }
+.ly-problems li { color: var(--bad); overflow-wrap: anywhere; }
+.ly-report pre { overflow: auto; max-height: 360px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sunken); font: 11px/1.45 var(--mono); white-space: pre-wrap; }
+#ly-out h3 { margin: 8px 0 2px; font-size: 13px; }
+#ly-out .plain li { overflow-wrap: anywhere; }

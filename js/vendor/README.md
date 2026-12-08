@@ -24,3 +24,22 @@ To check the file: `shasum -a 256 js/vendor/echarts.min.js`.
 
 It is loaded by `app.html` with a plain `<script defer>` before the app module, and used only through
 `js/ws/echart.js`.
+
+<!-- layers:begin -->
+## Tollgate verifier core and its crypto (generated, do not edit)
+
+Exported from the Tollgate repository (`scripts/export_to_demo.py`, commit `af76aab`) so that this site
+and `verify.html` run the same checks as the `tollgate-verify` command line. Used only by
+`js/layers-ui.js`. Both files are ES modules and make no network call.
+
+| File | SHA-256 | What it is |
+|---|---|---|
+| `tollgate-noble.js` | `40a6b00c2f98ef7b8f7bed69b4f5d2a4e2610643255cdf2810e535f29f96a0dc` | Ed25519 verify, ML-DSA-65 verify and SHA-256 from `@noble/curves` 2.4.0, `@noble/post-quantum` 0.7.1 and `@noble/hashes` 2.4.0 (MIT, Paul Miller), bundled by esbuild 0.28.2; sets `globalThis.__tollgateNoble` |
+| `tollgate-verify-core.js` | `29b9a1b560a31bbe71900c4634468eb46ef49a47e0a5b30d4571cb3ae888f790` | the verifier: admission, canonical JSON, every check, the report; exports `run` |
+
+The package versions, their npm integrity hashes and the build steps are in `web/vendor/README.md` of the
+Tollgate repository. The post-quantum code is not written here or there: ML-DSA-65 is the audited library's.
+`tests/layers.test.mjs` runs the sample bundle through these files and requires the command line's exit code
+and report; the Tollgate repository's `tests/test_verify_html_parity.py` does the same over its all-layers, layers-off, tamper, clearance, wallet-proof and fuzz cases.
+To check the files: `shasum -a 256 js/vendor/tollgate-noble.js js/vendor/tollgate-verify-core.js`.
+<!-- layers:end -->

@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "SDN-0001",
+      "name": "BLOCKED PERSON ALPHA",
+      "program": "DEMO-OFAC"
+    },
+    {
+      "id": "SDN-0002",
+      "name": "SANCTIONED ENTITY BETA LLC",
+      "program": "DEMO-OFAC"
+    },
+    {
+      "address": "0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+      "id": "SDN-0003",
+      "program": "DEMO-OFAC"
+    }
+  ],
+  "travel_rule_threshold": 1000,
+  "version": "SAMPLE-LAYERS-2026-12"
+}

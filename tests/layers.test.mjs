@@ -1,0 +1,114 @@
+// The full-bundle check (js/layers-ui.js): the vendored verifier core, run on the sample bundle in
+// data/layers_sample, must give the Tollgate command line's exit code and report, line for line.
+// tests/fixtures/layers_parity.json is the command line's own output (scripts/gen_layers_parity.py).
+// Run: node --test tests/layers.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import '../js/vendor/tollgate-noble.js';
+import { run } from '../js/vendor/tollgate-verify-core.js';
+
+const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const sample = async (name) => read(`data/layers_sample/${name}`);
+const parity = JSON.parse(await read('tests/fixtures/layers_parity.json'));
+const pins = JSON.parse(await sample('log_keys.json'));
+
+async function inputs(overrides = {}) {
+  return {
+    bundle: await sample('bundle.json'),
+    rulebook: await sample('rulebook.json'),
+    pqSignatures: await sample('pq_signatures.json'),
+    pqKeys: await sample('pq_keys.json'),
+    transparency: await sample('transparency.json'),
+    witnesses: await sample('witness_policy.json'),
+    priorHead: await sample('prior_head.json'),
+    approvers: await sample('approvers.json'),
+    vault: [await sample('vault.json')],
+    logKey: pins.log_key,
+    logPqKey: pins.log_pq_key,
+    requireHybrid: true,
+    requireSealedPii: true,
+    ...overrides,
+  };
+}
+
+const NOTHING = { rulebook: null, pqSignatures: null, pqKeys: null, transparency: null, witnesses: null, priorHead: null, approvers: null, vault: [], logKey: null, logPqKey: null, requireHybrid: false, requireSealedPii: false };
+
+function same(name, result) {
+  assert.equal(result.exit, parity[name].exit, `${name}: exit code`);
+  assert.deepEqual(result.lines, parity[name].lines, `${name}: report`);
+}
+
+test('sample bundle: every pin and flag gives the command line\'s PASS, exit 0', async () => {
+  const result = run(await inputs());
+  assert.equal(result.exit, 0);
+  assert.equal(result.overall, 'PASS');
+  same('every pin and flag', result);
+});
+
+test('sample bundle: the files without their pins say "PASS with N unchecked", exit 3, as the command line does', async () => {
+  const result = run(await inputs({ rulebook: null, pqKeys: null, witnesses: null, priorHead: null, logKey: null, logPqKey: null, requireHybrid: false, requireSealedPii: false }));
+  assert.equal(result.exit, 3);
+  assert.match(result.overall, /^PASS with \d+ unchecked$/);
+  same('files without pins', result);
+});
+
+test('sample bundle: alone, and with its rulebook, fail where the command line fails (a hybrid receipt with no signature file)', async () => {
+  const bundle = await sample('bundle.json');
+  same('bundle alone', run({ ...NOTHING, bundle }));
+  same('bundle and rulebook', run({ ...NOTHING, bundle, rulebook: await sample('rulebook.json') }));
+});
+
+test('sample bundle: one amount changed is a FAIL, exit 1, same report', async () => {
+  const doc = JSON.parse(await sample('bundle.json'));
+  doc.receipts[1].action.params.amount_usd += 1;
+  same('one amount changed', run(await inputs({ bundle: JSON.stringify(doc, null, 2) })));
+});
+
+test('sample bundle: a wrong pinned log key and a missing witness policy do not read as a pass', async () => {
+  const wrongKey = run(await inputs({ logKey: '00'.repeat(32) }));
+  assert.equal(wrongKey.exit, 1);
+  const noWitnesses = run(await inputs({ witnesses: null }));
+  assert.equal(noWitnesses.exit, 3);
+});
+
+test('an unreadable bundle is exit 2, not a verdict', () => {
+  assert.equal(run({ ...NOTHING, bundle: '{not json' }).exit, 2);
+  assert.equal(run({ ...NOTHING, bundle: '{"list_snapshot":"x"}' }).exit, 2);
+});
+
+test('SHA256SUMS lists every sample file with its hash', async () => {
+  const sums = new Map((await read('data/layers_sample/SHA256SUMS')).trim().split('\n').map((l) => l.split(/\s+/).reverse()));
+  const files = (await readdir(new URL('../data/layers_sample', import.meta.url))).filter((f) => f !== 'SHA256SUMS').sort();
+  assert.deepEqual([...sums.keys()].sort(), files);
+  for (const name of files) assert.equal(createHash('sha256').update(await sample(name)).digest('hex'), sums.get(name), name);
+});
+
+test('the sample holds public keys and signatures only: no private key material', async () => {
+  for (const name of (await readdir(new URL('../data/layers_sample', import.meta.url))).filter((f) => f.endsWith('.json'))) {
+    assert.doesNotMatch(await sample(name), /private|secret|seed|BEGIN [A-Z ]*KEY|"d"\s*:/i, name);
+  }
+});
+
+test('the vendored files make no network call and are the files the Tollgate repository exports', async () => {
+  const forbidden = [/\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /EventSource/, /sendBeacon/, /\bimport\s*\(/, /\bnew\s+Worker/, /https?:\/\//];
+  for (const name of ['tollgate-noble.js', 'tollgate-verify-core.js']) {
+    const text = await read(`js/vendor/${name}`);
+    for (const pattern of forbidden) assert.doesNotMatch(text, pattern, `${name} matches ${pattern}`);
+  }
+  const readme = await read('js/vendor/README.md');
+  for (const name of ['tollgate-noble.js', 'tollgate-verify-core.js']) {
+    const digest = createHash('sha256').update(await read(`js/vendor/${name}`)).digest('hex');
+    assert.ok(readme.includes(digest), `${name} sha256 ${digest} is not recorded in js/vendor/README.md`);
+  }
+});
+
+test('labels: the card says what is sample and what is the visitor\'s, and the page states no verdict of its own', async () => {
+  const ui = await read('js/layers-ui.js');
+  assert.match(ui, /Sample data\. The payments, names and keys are made up/);
+  assert.match(ui, /Your files\. They are read in this browser and not uploaded/);
+  assert.doesNotMatch(ui, /\.innerHTML|insertAdjacentHTML/);
+  const html = await read('app.html');
+  assert.match(html, /id="ly-card"/);
+});
