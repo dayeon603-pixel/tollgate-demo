@@ -1,7 +1,7 @@
 """End-to-end check of features.html (indirect exposure and wallet ownership proof) in headless Chromium.
 
 Usage: python3 tests/e2e_features.py <base-url-ending-in-slash> <screenshot-dir>
-Covers: the exposure re-derivation on load, the Etherscan links, the tamper toggle and its failing checks, undo;
+Covers: the exposure re-derivation on load, the Etherscan links, the tamper toggle and its failing checks, undo; the second, REAL Tron trace (Tronscan links, labels, tamper, switching back);
 the wallet challenge text, signing with the public test key, verified and not verified (text edited after
 signing, challenge expired), a wallet injected as window.ethereum (it signs with Hardhat account 1 through the
 site's own signer), no wallet present, phone width, no console error, and that no request leaves the site's own
@@ -102,6 +102,46 @@ def exposure(page: Page, shots: Path) -> None:
     expect(passes(page, "fx-checks") == 5 and page.locator("#fx-edit").is_hidden(), "tamper: undo restores five passes")
 
 
+TRON_TX1 = "0xa0c2819b8e44d7092b0cba777d306803a772713d2facba2dca765dc5c6b6115a"
+
+
+def exposure_tron(page: Page, shots: Path) -> None:
+    """The second recorded trace: REAL Tron data, re-derived with the verifier core exported from the Tollgate repository."""
+    expect(page.get_attribute("#fx-s-eth", "aria-pressed") == "true" and page.get_attribute("#fx-s-trx", "aria-pressed") == "false", "tron: Ethereum is the default sample")
+    expect(page.is_hidden("#fx-facts-trx") and page.is_visible("#fx-facts-eth"), "tron: only the Ethereum facts show by default")
+    page.click("#fx-s-trx")
+    page.wait_for_function("() => document.getElementById('fx-card').dataset.ready === 'true' && document.getElementById('fx-f-address').textContent.startsWith('TQt8LF')")
+    expect(page.inner_text("#fx-verdict") == "Exposed: 2 hops to a listed address", "tron: re-derived verdict")
+    expect(passes(page, "fx-checks") == 5 and fails(page, "fx-checks") == 0, "tron: five checks, all pass")
+    nodes = page.locator("#fx-path .fx__node")
+    expect(nodes.count() == 3, "tron: three addresses on the path")
+    expect("XINBI GUARANTEE" in nodes.nth(0).inner_text() and "TBKpozur" in nodes.nth(0).inner_text(), "tron: listed address and its OFAC name")
+    expect("TDRgd2" in nodes.nth(1).inner_text() and "no label" in nodes.nth(1).inner_text().lower(), "tron: middle address has no label")
+    hops = page.inner_text("#fx-path")
+    expect("7,273 USDT" in hops and "10,000 USDT" in hops, "tron: both amounts shown")
+    links = page.locator("#fx-path a.fx__tx")
+    expect(links.count() == 2 and links.nth(0).get_attribute("href") == f"https://tronscan.org/#/transaction/{TRON_TX1[2:]}", "tron: Tronscan link for hop 1 (hash without 0x)")
+    expect(all((links.nth(i).get_attribute("rel") or "") == "noopener noreferrer" and links.nth(i).get_attribute("target") == "_blank" for i in range(2)), "tron: new-tab links carry rel")
+    expect(page.locator("#fx-files li").count() == 4 and page.locator("#fx-files .chip--block").count() == 0, "tron: four recorded files, every sha256 matches its listed value")
+    expect(page.is_visible("#fx-facts-trx") and page.is_hidden("#fx-facts-eth"), "tron: the Tron facts replace the Ethereum ones")
+    expect("Real" in page.inner_text("#fx-facts-trx") and "cut short" in page.inner_text("#fx-facts-trx"), "tron: labelled real, and says the trace was cut")
+    expect("2 of 13 senders were not followed" in page.inner_text("#fx-msg"), "tron: the result line names the cut")
+    expect("REAL data" in (page.text_content("#fx-files-note") or ""), "tron: the files note says the data is real")
+    expect("[PASS] exposure rcpt:tron-exposure-0 result: re-derived: exposed, 1 path(s), truncated=True" in (page.text_content("#fx-verify-txt") or ""), "tron: verify.txt is the command line's report")
+    page.screenshot(path=str(shots / "exposure_tron_good_desktop.png"), full_page=False)
+    page.click("#fx-tamper")
+    page.wait_for_function("() => document.getElementById('fx-card').dataset.state === 'fail'")
+    expect(page.inner_text("#fx-verdict") == "Does not re-derive" and fails(page, "fx-checks") == 3, "tron tamper: digest, logs and result fail")
+    expect("7,273 USDT now reads 7,274 USDT" in page.inner_text("#fx-edit"), "tron tamper: the edit is stated")
+    expect("No path re-derives" in page.inner_text("#fx-path"), "tron tamper: no path re-derives")
+    page.screenshot(path=str(shots / "exposure_tron_tampered_desktop.png"), full_page=False)
+    page.click("#fx-s-eth")
+    page.wait_for_function("() => document.getElementById('fx-card').dataset.ready === 'true' && document.getElementById('fx-f-address').textContent.startsWith('0xa6bd')")
+    expect(page.get_attribute("#fx-tamper", "aria-pressed") == "false" and page.locator("#fx-edit").is_hidden(), "tron: switching back clears the edit")
+    expect(page.inner_text("#fx-verdict") == "Exposed: 2 hops to a listed address" and passes(page, "fx-checks") == 5, "tron: Ethereum again re-derives")
+    expect(page.locator("#fx-files li").count() == 5, "tron: the Ethereum files are listed again")
+
+
 def wallet(page: Page, shots: Path) -> None:
     message = page.inner_text("#wp-message")
     expect(message.startswith("Tollgate wallet ownership proof\nBy signing I confirm"), "wallet: challenge text starts with the template head")
@@ -170,6 +210,7 @@ def main(base: str, shots: Path) -> int:
         ready(page)
         page.screenshot(path=str(shots / "features_full_desktop.png"), full_page=True)
         exposure(page, shots)
+        exposure_tron(page, shots)
         wallet(page, shots)
         ctx.close()
         injected_wallet(browser, base, origin, errors, foreign)

@@ -1,0 +1,151 @@
+{
+ "list_snapshot": "112dfd2697e20e56d62eaff71d86993856600bd1502dc1ff3ee65ddeed2efff7",
+ "receipts": [
+  {
+   "action": {
+    "action_id": "act:tron-exposure-0",
+    "agent_id": "tollgate.test",
+    "mandate_id": "test:fixture",
+    "params": {
+     "evidence_sha256": "7e41e70158e13cfe7086ae9ae560f73d566b7892d36f33a4bd3789b12c9e5b8f",
+     "list_confirmed_at": "2026-10-27T00:39:48Z",
+     "lists": [
+      {
+       "digest": "112dfd2697e20e56d62eaff71d86993856600bd1502dc1ff3ee65ddeed2efff7",
+       "entries_sha256": "0425d52bf2494bb461e0199792beae0f786370cf945f75541b7b62b6232e239d",
+       "list_id": "ofac_sdn",
+       "tron_addresses": 341,
+       "version": "OFAC-SDN-112dfd2697e2"
+      }
+     ],
+     "request": {
+      "address": "TQt8LFxeZLSDSxTPkbugLu1X5uzVAkra8V",
+      "chain": "TRX",
+      "chain_id": "0x2b6653dc",
+      "direction": "incoming",
+      "dust_raw": {
+       "USDT": 1000000
+      },
+      "from_block": 73340000,
+      "limits": {
+       "max_fanout": 10,
+       "max_paths": 25,
+       "max_requests": 40,
+       "max_seconds": 120
+      },
+      "max_hops": 2,
+      "to_block": 73344998,
+      "tokens": [
+       {
+        "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "decimals": 6,
+        "symbol": "USDT"
+       }
+      ]
+     },
+     "responses": 7,
+     "result": {
+      "paths": [
+       {
+        "amount_reaching_target": "7273.000000",
+        "amount_reaching_target_raw": "7273000000",
+        "direction": "incoming",
+        "hops": 2,
+        "listed_address": "TBKpozurdWLrbKkxtDqkveeq1dSB8Axj3V",
+        "listed_on": [
+         {
+          "entry_id": "OFAC-TRX-tbkpozurdw",
+          "entry_name": "XINBI GUARANTEE",
+          "list_id": "ofac_sdn"
+         }
+        ],
+        "nodes": [
+         "TBKpozurdWLrbKkxtDqkveeq1dSB8Axj3V",
+         "TDRgd2DaDJXvdmtZ7A64nr7FHRzj27gW6m",
+         "TQt8LFxeZLSDSxTPkbugLu1X5uzVAkra8V"
+        ],
+        "token": "USDT",
+        "transfers": [
+         {
+          "amount": "7273.000000",
+          "amount_raw": "7273000000",
+          "block": 73343843,
+          "from": "TBKpozurdWLrbKkxtDqkveeq1dSB8Axj3V",
+          "hop": 1,
+          "log_index": 82,
+          "to": "TDRgd2DaDJXvdmtZ7A64nr7FHRzj27gW6m",
+          "token": "USDT",
+          "tx_hash": "0xa0c2819b8e44d7092b0cba777d306803a772713d2facba2dca765dc5c6b6115a"
+         },
+         {
+          "amount": "10000.000000",
+          "amount_raw": "10000000000",
+          "block": 73344675,
+          "from": "TDRgd2DaDJXvdmtZ7A64nr7FHRzj27gW6m",
+          "hop": 2,
+          "log_index": 17,
+          "to": "TQt8LFxeZLSDSxTPkbugLu1X5uzVAkra8V",
+          "token": "USDT",
+          "tx_hash": "0x0cebf52bc3b27ddb8857545fc59cf8cf151fc950511e47610f6850c07fd60ba9"
+         }
+        ]
+       }
+      ],
+      "shortest_hops": 2,
+      "stats": {
+       "dropped_dust": 3,
+       "dropped_zero_value": 0,
+       "ignored_logs": 0,
+       "nodes_expanded": 7,
+       "paths_rejected_time_order": 0,
+       "self_transfers": 0,
+       "transfers_read": 45
+      },
+      "status": "exposed",
+      "target_listed": [],
+      "truncated": true,
+      "truncation": [
+       {
+        "count": 1,
+        "nodes": [
+         {
+          "kept": 11,
+          "node": "TDRgd2DaDJXvdmtZ7A64nr7FHRzj27gW6m",
+          "peers": 13,
+          "role": "to",
+          "token": "USDT",
+          "unlisted_dropped": 2
+         }
+        ],
+        "nodes_sha256": "8131967fb92a45945bb1ef3872206664514282ab06f9d79743c98b0c437fc83a",
+        "reason": "fanout_cap"
+       }
+      ]
+     }
+    },
+    "requested_at": "2026-12-08T00:00:00Z",
+    "type": "exposure_trace"
+   },
+   "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "receipt_id": "rcpt:tron-exposure-0",
+   "seq": 0,
+   "this_hash": "8ef764ddd74726f584c868dd2a2ce8d700b9d25a9306b7671516d9b32661a3e9",
+   "verdict": {
+    "action_digest": "96636137dc9cb77a68e00fd90835462c886287bc244e257c798b7f978c6757f7",
+    "action_id": "act:tron-exposure-0",
+    "authorizer_id": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+    "decided_at": "2026-12-08T00:00:01Z",
+    "decision": "ALLOW",
+    "reasons": [
+     "not_a_screening_decision: an indirect-exposure trace and the logs it read",
+     "exposure_status=exposed",
+     "paths=1",
+     "truncated=true"
+    ],
+    "signature": "70b7e3b9143f1aad23d626142176cc0cad61976923d6ab8630b632add2e9a8faa250adba81bd1c009e5ac6082a530f2a4098234144bfca8cf885d763976bfd03",
+    "verdict_id": "vd:tron-exposure-0"
+   }
+  }
+ ],
+ "rulebook_version": "OFAC-SDN-112dfd2697e2"
+}

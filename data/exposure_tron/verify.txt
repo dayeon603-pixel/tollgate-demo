@@ -1,0 +1,10 @@
+bundle: list_snapshot=112dfd2697e20e56… rulebook='OFAC-SDN-112dfd2697e2' receipts=1
+rulebook: none supplied
+  [PASS] rcpt:tron-exposure-0 (seq 0)
+  [PASS] exposure rcpt:tron-exposure-0 evidence_digest: the evidence is the document the receipt signed
+  [PASS] exposure rcpt:tron-exposure-0 request: the signed request is the recorded one
+  [PASS] exposure rcpt:tron-exposure-0 lists: the list entries hash to the signed commitments
+  [PASS] exposure rcpt:tron-exposure-0 logs: 7 recorded response(s) hash, answer their queries and cover their ranges
+  [PASS] exposure rcpt:tron-exposure-0 result: re-derived: exposed, 1 path(s), truncated=True
+checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); exposure: re-derived from evidence
+overall: PASS (1/1 receipts verified)

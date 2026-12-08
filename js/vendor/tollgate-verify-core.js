@@ -250,6 +250,7 @@ const CLEARANCE_CONTEXT = "tollgate-clearance/1";
 const CLEARANCE_CORE = ["hold_receipt_hash", "decision", "reason_code", "cleared_at", "clearance_id"];
 const CLEARANCE_ALLOWED = new Set([...CLEARANCE_CORE, "approvals", "pq", "idempotency_key"]);
 const REPLAY_NOT_RUN = "not run: no rulebook supplied, so the recorded verdict was not re-derived";
+const REPLAY_NOT_EXPOSURE = "not run: an exposure trace is not a screening decision; its logs are re-derived by the exposure check (--exposure)";
 const REPLAY_NOT_SCREENING = "not run: a hold clearance is not a screening decision; its approvals are checked by the clearance check";
 const REPLAY_MISMATCH = "not run: supplied rulebook does not match the bundle (see bundle-level detail)";
 
@@ -1345,6 +1346,488 @@ function checkVault(commitments, records){
 }
 
 // ---- the whole verification, report text included (tollgate_verify.verify, cli) ---------------------
+// ---- Indirect exposure: the walk and its offline re-derivation (tollgate_verify.exposure_core, addr) ------
+// Same walk, same rules, same report lines as `tollgate-verify --exposure`. The evidence is the raw
+// eth_getLogs bodies of an Ethereum or Tron node with the request they answered; nothing is fetched.
+// Amounts are BigInt (token units exceed 2**53). Addresses on Tron are base58check, case-sensitive, and are
+// never lower-cased; the wire form is the 20 bytes after the 0x41 prefix.
+class EvidenceError extends Error {}
+class FieldError extends Error {}      // Python's KeyError and TypeError on a recorded response
+class HashError extends Error {}       // evidence that cannot be hashed (Python: TypeError or ValueError)
+class PageLimitError extends InputError {}
+const EXPOSURE_FORMAT = "tollgate-exposure-evidence/1";
+const EXPOSURE_CHAINS = ["ETH", "TRX"];
+const TRON_MAINNET_CHAIN_ID = "0x2b6653dc";
+const EXPOSURE_DIRECTIONS = ["incoming", "outgoing"];
+const EXPOSURE_ROLES = {incoming: "to", outgoing: "from"};
+const MAX_HOPS_LIMIT = 3, MAX_WALK_STEPS = 1000000, MAX_NODE_LIST = 20;
+const LIMIT_KEYS = ["max_fanout", "max_requests", "max_paths", "max_seconds"];
+const ZERO_ADDRESS = "0x" + "00".repeat(20), DEAD_ADDRESS = "0x000000000000000000000000000000000000dead";
+const CHAIN_PROBE_METHOD = "eth_chainId";
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const BASE58_SHAPE = /^[1-9A-HJ-NP-Za-km-z]+$/, TRON_VERSION = 0x41, TRON_PAYLOAD_BYTES = 21, CHECKSUM_BYTES = 4;
+const LOWER_EVM_ADDRESS = /^0x[0-9a-f]{40}$/, HASH_TEXT = /^0x[0-9a-f]{64}$/, HEX_TEXT = /^0x[0-9a-f]+$/;
+const ADDRESS_TOPIC = /^0x0{24}[0-9a-f]{40}$/;
+const SAFE_NUMBER = Number.MAX_SAFE_INTEGER;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);          // ASCII strings, numbers, BigInts
+const cmpText = (a, b) => codePointCompare(a, b);            // any string, by code point as Python sorts
+function cmpList(a, b, item){
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++){ const c = item(a[i], b[i]); if (c) return c; }
+  return a.length - b.length;
+}
+function pySlice(s, n){ return Array.from(String(s)).slice(0, n).join(""); }
+function sameJson(a, b){ return canon(a) === canon(b); }
+function field(o, k){                                         // o[k] for a mapping; KeyError or TypeError otherwise
+  if (!isPlainObject(o) || !own(o, k)) throw new FieldError(k);
+  return o[k];
+}
+
+// base58check, as tollgate_verify.addr
+function base58Decode(text){
+  let value = 0n;
+  for (const ch of text){ const d = BASE58_ALPHABET.indexOf(ch); if (d < 0) return null; value = value * 58n + BigInt(d); }
+  let hex = value === 0n ? "" : value.toString(16);
+  if (hex.length % 2) hex = "0" + hex;
+  const body = hex === "" ? new Uint8Array(0) : hexBytes(hex);
+  let zeros = 0; while (zeros < text.length && text[zeros] === "1") zeros++;
+  return concatBytes(new Uint8Array(zeros), body);
+}
+function base58Encode(raw){
+  let value = 0n; for (const b of raw) value = (value << 8n) | BigInt(b);
+  let out = ""; while (value > 0n){ out = BASE58_ALPHABET[Number(value % 58n)] + out; value /= 58n; }
+  let zeros = 0; while (zeros < raw.length && raw[zeros] === 0) zeros++;
+  return "1".repeat(zeros) + out;
+}
+function checksum4(payload){ return sha256(sha256(payload)).slice(0, CHECKSUM_BYTES); }
+function base58CheckDecode(text){
+  const raw = base58Decode(text);
+  if (raw === null || raw.length <= CHECKSUM_BYTES) return null;
+  const payload = raw.slice(0, raw.length - CHECKSUM_BYTES), check = raw.slice(raw.length - CHECKSUM_BYTES);
+  return bytesEqual(checksum4(payload), check) ? payload : null;
+}
+function base58CheckEncode(payload){ return base58Encode(concatBytes(payload, checksum4(payload))); }
+function tronToEvm20(address){
+  if (typeof address !== "string" || !BASE58_SHAPE.test(address)) return null;
+  const payload = base58CheckDecode(address);
+  if (payload === null || payload.length !== TRON_PAYLOAD_BYTES || payload[0] !== TRON_VERSION) return null;
+  return "0x" + bytesHex(payload.slice(1));
+}
+function evm20ToTron(hexAddress){
+  if (!/^0[xX][0-9a-fA-F]{40}$/.test(hexAddress)) return null;
+  return base58CheckEncode(concatBytes(Uint8Array.of(TRON_VERSION), hexBytes(hexAddress.slice(2))));
+}
+let tronZeroMemo = null;
+function tronZero(){ if (tronZeroMemo === null) tronZeroMemo = evm20ToTron(ZERO_ADDRESS); return tronZeroMemo; }
+const TRANSFER_TOPIC = "0x" + bytesHex(keccak256(enc.encode("Transfer(address,address,uint256)")));
+
+function isAddressOf(chain, text){
+  if (typeof text !== "string") return false;
+  return chain === "TRX" ? tronToEvm20(text) !== null : LOWER_EVM_ADDRESS.test(text);
+}
+function burnAddresses(chain){ return chain === "TRX" ? [tronZero()] : [ZERO_ADDRESS, DEAD_ADDRESS]; }
+function wireAddress(address, chain){
+  if (chain === "TRX"){
+    const wire = tronToEvm20(address);
+    if (wire === null) throw new Error("not a Tron base58check address");
+    return wire;
+  }
+  if (!LOWER_EVM_ADDRESS.test(address)) throw new Error("not a lower-case 0x address");
+  return address;
+}
+function padTopic(address, chain){ return "0x" + "0".repeat(24) + wireAddress(address, chain).slice(2); }
+function topicsFor(role, node, chain){
+  if (role === "to") return [TRANSFER_TOPIC, null, padTopic(node, chain)];
+  return [TRANSFER_TOPIC, padTopic(node, chain)];
+}
+function logFilter(tokenAddress, role, node, fromBlock, toBlock, chain){
+  return {address: wireAddress(tokenAddress, chain), topics: topicsFor(role, node, chain),
+    fromBlock: "0x" + fromBlock.toString(16), toBlock: "0x" + toBlock.toString(16)};
+}
+function formatAmount(raw, decimals){
+  const sign = raw < 0n ? "-" : "";
+  const digits = (raw < 0n ? -raw : raw).toString().padStart(decimals + 1, "0");
+  const whole = digits.slice(0, digits.length - decimals), frac = digits.slice(digits.length - decimals);
+  return decimals ? `${sign}${whole}.${frac}` : `${sign}${whole}`;
+}
+function isExposureInt(v){ return typeof v === "number" && Number.isInteger(v); }
+function exposureSha(value){
+  const bad = (v) => typeof v === "string" ? hasUnpairedSurrogate(v)
+    : Array.isArray(v) ? v.some(bad) : isPlainObject(v) ? Object.keys(v).some(k => hasUnpairedSurrogate(k) || bad(v[k])) : false;
+  if (bad(value)) throw new HashError("UnicodeEncodeError");
+  return sha256Hex(canonBytes({v: value}));
+}
+function entriesSha(entries){ return exposureSha(entries.map(e => ({...e}))); }
+
+function normaliseRequest(raw){
+  if (!isPlainObject(raw)) throw new EvidenceError("the request is not an object");
+  for (const k of ["address", "direction", "max_hops", "from_block", "to_block", "tokens", "limits", "dust_raw", "chain"])
+    if (!own(raw, k)) throw new EvidenceError(`the request has no ${pyRepr(k)}`);
+  const {address, direction, max_hops: maxHops, from_block: fromBlock, to_block: toBlock, tokens, limits, dust_raw: dustRaw, chain} = raw;
+  if (!EXPOSURE_CHAINS.includes(chain)) throw new EvidenceError("only chains ETH and TRX are traced");
+  if (chain === "TRX"){
+    if (raw.chain_id !== TRON_MAINNET_CHAIN_ID) throw new EvidenceError(`a TRX request needs chain_id ${TRON_MAINNET_CHAIN_ID} (Tron mainnet)`);
+  } else if (own(raw, "chain_id")) throw new EvidenceError("only a TRX request carries a chain_id");
+  if (!isAddressOf(chain, address) || burnAddresses(chain).includes(address))
+    throw new EvidenceError(chain === "TRX" ? "address must be a valid Tron base58check address that is not a burn address"
+      : "address must be a lower-case 0x address that is not a burn address");
+  if (![...EXPOSURE_DIRECTIONS, "both"].includes(direction)) throw new EvidenceError("direction must be incoming, outgoing or both");
+  if (!isExposureInt(maxHops) || !(maxHops >= 1 && maxHops <= MAX_HOPS_LIMIT)) throw new EvidenceError(`max_hops must be 1 to ${MAX_HOPS_LIMIT}`);
+  if (!isExposureInt(fromBlock) || !isExposureInt(toBlock) || !(0 <= fromBlock && fromBlock <= toBlock)) throw new EvidenceError("the block range needs 0 <= from_block <= to_block");
+  if (!Array.isArray(tokens) || !tokens.length) throw new EvidenceError("tokens must be a non-empty list");
+  const seen = new Set(), toks = [];
+  for (const t of tokens){
+    if (!isPlainObject(t) || Object.keys(t).length !== 3 || !["symbol", "address", "decimals"].every(k => own(t, k))) throw new EvidenceError("each token needs symbol, address and decimals");
+    if (!(typeof t.symbol === "string" && t.symbol && isAddressOf(chain, t.address) && isExposureInt(t.decimals) && t.decimals >= 0 && t.decimals <= 36)) throw new EvidenceError("a token is malformed");
+    if (seen.has(t.symbol)) throw new EvidenceError(`token ${t.symbol} is listed twice`);
+    seen.add(t.symbol);
+    toks.push({symbol: t.symbol, address: t.address, decimals: t.decimals});
+  }
+  toks.sort((a, b) => cmpText(a.symbol, b.symbol));
+  if (!isPlainObject(limits) || !LIMIT_KEYS.every(k => own(limits, k)) || !LIMIT_KEYS.every(k => isExposureInt(limits[k]) && limits[k] >= 1))
+    throw new EvidenceError(`limits need ${LIMIT_KEYS.join(", ")} as whole numbers of at least 1`);
+  if (!isPlainObject(dustRaw) || Object.keys(dustRaw).length !== seen.size || !Object.keys(dustRaw).every(k => seen.has(k)) || !Object.values(dustRaw).every(v => isExposureInt(v) && v >= 0))
+    throw new EvidenceError("dust_raw needs one whole number of at least 0 for each token");
+  const out = {chain, address, direction, max_hops: maxHops, from_block: fromBlock, to_block: toBlock, tokens: toks,
+    limits: Object.fromEntries(LIMIT_KEYS.map(k => [k, limits[k]])),
+    dust_raw: Object.fromEntries(sortedCodePoints(Object.keys(dustRaw)).map(k => [k, dustRaw[k]]))};
+  if (chain === "TRX") out.chain_id = TRON_MAINNET_CHAIN_ID;
+  return out;
+}
+
+function listedMap(lists, chain){
+  const out = new Map();
+  for (const lst of lists){
+    const entries = lst.entries;
+    if (!Array.isArray(entries)) throw new EvidenceError("a list's entries are not a list");
+    for (const e of entries){
+      if (!isPlainObject(e) || typeof e.address !== "string") throw new EvidenceError("a list entry has no address");
+      const address = chain === "TRX" ? e.address : asciiLower(e.address);
+      if (!isAddressOf(chain, address)) throw new EvidenceError(chain === "TRX" ? "a list entry's address is not a valid Tron base58check address" : "a list entry's address is not a 0x address of 40 hex digits");
+      if (!own(e, "entry_id")) throw new EvidenceError("a list entry has no entry_id");
+      if (!out.has(address)) out.set(address, []);
+      out.get(address).push({list_id: pyStr(lst.list_id), entry_id: pyStr(e.entry_id), entry_name: own(e, "entry_name") ? pyStr(e.entry_name) : ""});
+    }
+  }
+  for (const v of out.values()) v.sort((x, y) => cmpText(x.list_id, y.list_id) || cmpText(x.entry_id, y.entry_id));
+  return out;
+}
+
+// Python's int(text, 16): optional blanks and sign, optional 0x, digits with single underscores between them.
+function pyIntHex(text){
+  const m = /^\s*([+-]?)(?:0[xX])?([0-9a-fA-F]+(?:_[0-9a-fA-F]+)*)\s*$/.exec(text);
+  if (m === null) throw new Error("ValueError");
+  const v = BigInt("0x" + m[2].replace(/_/g, ""));
+  return m[1] === "-" ? -v : v;
+}
+const lowerText = v => pyStr(v).toLowerCase();
+function topicAddress(chain, topic){
+  const wire = "0x" + topic.slice(-40);
+  if (chain === "TRX"){ const out = evm20ToTron(wire); if (out === null) throw new EvidenceError("a log's address topic cannot be a Tron address"); return out; }
+  return wire;
+}
+function parseLogs(body, token, role, node, fromBlock, toBlock, chain){
+  let doc;
+  try { doc = JSON.parse(body); } catch (e){ throw new EvidenceError("a response body is not JSON (JSONDecodeError)"); }
+  const result = isPlainObject(doc) ? doc.result : null;
+  if (!Array.isArray(result)) throw new EvidenceError("a response body has no result list");
+  const out = []; let ignored = 0;
+  const seen = new Set(), seenSlots = new Set();
+  let tokenWire;
+  try { tokenWire = wireAddress(pyStr(token.address), chain); } catch (e){ throw new EvidenceError("the query's token address is malformed"); }
+  for (const log of result){
+    if (!isPlainObject(log)) throw new EvidenceError("a log is not an object");
+    const topics = log.topics;
+    if (!Array.isArray(topics) || !topics.length || lowerText(topics[0]) !== TRANSFER_TOPIC) throw new EvidenceError("a log is not a Transfer");
+    if ((own(log, "address") ? lowerText(log.address) : "") !== tokenWire) throw new EvidenceError("a log is from another contract than the query's token");
+    if (log.removed === true){ ignored++; continue; }
+    if (topics.length !== 3){ ignored++; continue; }
+    const topicFrom = lowerText(topics[1]), topicTo = lowerText(topics[2]);
+    if (!(ADDRESS_TOPIC.test(topicFrom) && ADDRESS_TOPIC.test(topicTo))) throw new EvidenceError("a log's address topic is not a 32-byte word with 12 bytes of zero padding");
+    const sender = topicAddress(chain, topicFrom), receiver = topicAddress(chain, topicTo);
+    if ((role === "to" ? receiver : sender) !== node) throw new EvidenceError("a log does not name the queried address in the queried position");
+    let block, index, amount, tx;
+    try {
+      const need = k => { if (!own(log, k)) throw new Error("KeyError"); return log[k]; };
+      const blockText = lowerText(need("blockNumber")), indexText = lowerText(need("logIndex"));
+      if (!(HEX_TEXT.test(blockText) && HEX_TEXT.test(indexText))) throw new Error("ValueError");
+      block = BigInt(blockText); index = BigInt(indexText);
+      amount = pyIntHex(pyStr(need("data")));
+      tx = lowerText(need("transactionHash"));
+    } catch (e){
+      throw new EvidenceError(`a log is missing a field or has a bad one (${e.message === "KeyError" ? "KeyError" : "ValueError"})`);
+    }
+    if (!HASH_TEXT.test(tx) || !HEX_TEXT.test(lowerText(log.data)) || Array.from(pyStr(log.data)).length !== 66) throw new EvidenceError("a log has a malformed hash or amount");
+    if (!(BigInt(fromBlock) <= block && block <= BigInt(toBlock))) throw new EvidenceError("a log is outside the block range of its query");
+    const dup = tx + "\u0000" + index.toString();
+    if (seen.has(dup)) throw new EvidenceError("a log appears twice in one response");
+    seen.add(dup);
+    if (chain === "TRX"){
+      const slot = block.toString() + "\u0000" + index.toString();
+      if (seenSlots.has(slot)) throw new EvidenceError("two logs of one block share a log index");
+      seenSlots.add(slot);
+    }
+    if (index > BigInt(SAFE_NUMBER)) throw new PageLimitError("a log index is larger than 2**53-1, which this page cannot hold exactly; use tollgate-verify for this evidence");
+    out.push({tx, block: Number(block), index: Number(index), token: pyStr(token.symbol), sender, receiver, amount});
+  }
+  out.sort(byOrderThenTx);
+  return {transfers: out, ignored};
+}
+const byOrder = (a, b) => (a.block - b.block) || (a.index - b.index);
+const byOrderThenTx = (a, b) => byOrder(a, b) || cmp(a.tx, b.tx);
+
+class WalkStats {
+  constructor(){ Object.assign(this, {nodes_expanded: 0, transfers_read: 0, dropped_zero_value: 0, dropped_dust: 0, self_transfers: 0, ignored_logs: 0, paths_rejected_time_order: 0}); this.steps = 0; }
+  spend(n = 1){ this.steps += n; if (this.steps > MAX_WALK_STEPS) throw new EvidenceError(`path enumeration passed the verifier's work limit of ${MAX_WALK_STEPS} steps: this evidence cannot be re-derived here`); }
+  asDict(){ const {steps, ...rest} = this; return rest; }
+}
+function bestChain(hops){
+  const floors = [...new Set(hops.flatMap(h => h.map(t => t.amount)))].sort(cmp);
+  const build = floor => {
+    const chain = []; let at = [-1, -1];
+    for (const hop of hops){
+      const pick = hop.find(t => t.amount >= floor && (t.block > at[0] || (t.block === at[0] && t.index >= at[1])));
+      if (pick === undefined) return null;
+      chain.push(pick); at = [pick.block, pick.index];
+    }
+    return chain;
+  };
+  let lo = 0, hi = floors.length - 1, best = null;
+  while (lo <= hi){
+    const mid = Math.floor((lo + hi) / 2), got = build(floors[mid]);
+    if (got === null) hi = mid - 1; else { best = got; lo = mid + 1; }
+  }
+  return best;
+}
+function makePath(req, token, direction, nodes, adj, listed, stats){
+  const hopsWalk = []; for (let i = 0; i < nodes.length - 1; i++) hopsWalk.push(adj.get(nodes[i]).get(nodes[i + 1]));
+  stats.spend(hopsWalk.reduce((n, h) => n + h.length, 0));
+  const hopsTime = direction === "incoming" ? hopsWalk.slice().reverse() : hopsWalk;
+  const chain = bestChain(hopsTime.map(h => h.slice().sort(byOrder)));
+  if (chain === null){ stats.paths_rejected_time_order++; return null; }
+  const decimals = token.decimals;
+  const floor = chain.reduce((m, t) => (t.amount < m ? t.amount : m), chain[0].amount);
+  const end = nodes[nodes.length - 1];
+  return {direction, token: token.symbol, hops: chain.length, listed_address: end, listed_on: listed.get(end),
+    nodes: direction === "incoming" ? nodes.slice().reverse() : nodes.slice(),
+    amount_reaching_target_raw: floor.toString(), amount_reaching_target: formatAmount(floor, decimals),
+    transfers: chain.map((t, i) => ({hop: i + 1, tx_hash: t.tx, block: t.block, log_index: t.index, token: t.token,
+      amount_raw: t.amount.toString(), amount: formatAmount(t.amount, decimals), from: t.sender, to: t.receiver}))};
+}
+function walkOne(req, token, direction, listed, expand, stats, unexpanded, cutFanout){
+  const role = EXPOSURE_ROLES[direction], symbol = token.symbol, target = req.address, limits = req.limits;
+  const dust = BigInt(Math.max(req.dust_raw[symbol], 1));
+  const never = new Set([...burnAddresses(req.chain), token.address]);
+  const adj = new Map(); const seen = new Set([target]);
+  let frontier = [target];
+  for (let level = 0; level < req.max_hops; level++){
+    const following = [];
+    for (const node of frontier.slice().sort(cmp)){
+      const got = expand(token, role, node);
+      if (got === null){ unexpanded.push(`${symbol}:${role}:${node}`); continue; }
+      stats.nodes_expanded++; stats.ignored_logs += got.ignored; stats.transfers_read += got.transfers.length;
+      const byPeer = new Map();
+      for (const t of got.transfers){
+        if (t.sender === t.receiver) stats.self_transfers++;
+        else if (t.amount === 0n) stats.dropped_zero_value++;
+        else if (t.amount < dust) stats.dropped_dust++;
+        else { const peer = role === "to" ? t.sender : t.receiver; if (!byPeer.has(peer)) byPeer.set(peer, []); byPeer.get(peer).push(t); }
+      }
+      const total = p => byPeer.get(p).reduce((s, t) => s + t.amount, 0n);
+      const others = [...byPeer.keys()].filter(p => !listed.has(p)).sort((a, b) => cmp(total(b), total(a)) || cmp(a, b));
+      const kept = new Set([...byPeer.keys()].filter(p => listed.has(p)));
+      for (const p of others.slice(0, limits.max_fanout)) kept.add(p);
+      if (others.length > limits.max_fanout)
+        cutFanout.push({node, token: symbol, role, peers: byPeer.size, kept: kept.size, unlisted_dropped: others.length - limits.max_fanout});
+      const row = new Map(); for (const p of [...kept].sort(cmp)) row.set(p, byPeer.get(p));
+      adj.set(node, row);
+      for (const p of [...kept].sort(cmp)) if (!seen.has(p) && !listed.has(p) && !never.has(p)){ seen.add(p); following.push(p); }
+    }
+    frontier = following;
+    if (!frontier.length) break;
+  }
+  const paths = [];
+  const descend = trail => {
+    const here = trail[trail.length - 1];
+    const row = adj.get(here);
+    for (const peer of row ? [...row.keys()].sort(cmp) : []){
+      stats.spend();
+      if (trail.includes(peer)) continue;
+      if (listed.has(peer)){
+        const found = makePath(req, token, direction, [...trail, peer], adj, listed, stats);
+        if (found !== null) paths.push(found);
+      } else if (trail.length < req.max_hops) descend([...trail, peer]);
+    }
+  };
+  descend([target]);
+  return paths;
+}
+function runWalk(req, lists, expand){
+  const listed = listedMap(lists, req.chain);
+  const stats = new WalkStats(), unexpanded = [], cutFanout = [];
+  let paths = [];
+  const directions = req.direction === "both" ? EXPOSURE_DIRECTIONS : [req.direction];
+  for (const token of req.tokens) for (const direction of directions) paths.push(...walkOne(req, token, direction, listed, expand, stats, unexpanded, cutFanout));
+  paths.sort((a, b) => (a.hops - b.hops) || cmp(BigInt(b.amount_reaching_target_raw), BigInt(a.amount_reaching_target_raw))
+    || cmpText(a.direction, b.direction) || cmpText(a.token, b.token) || cmpList(a.nodes, b.nodes, cmp));
+  const truncation = [];
+  if (unexpanded.length){
+    const ordered = unexpanded.slice().sort(cmpText);
+    truncation.push({reason: "nodes_not_expanded", count: ordered.length, nodes: ordered.slice(0, MAX_NODE_LIST), nodes_sha256: exposureSha(ordered)});
+  }
+  if (cutFanout.length){
+    cutFanout.sort((a, b) => cmpText(a.token, b.token) || cmpText(a.role, b.role) || cmp(a.node, b.node));
+    truncation.push({reason: "fanout_cap", count: cutFanout.length, nodes: cutFanout.slice(0, MAX_NODE_LIST), nodes_sha256: exposureSha(cutFanout)});
+  }
+  if (paths.length > req.limits.max_paths){
+    truncation.push({reason: "path_cap", found: paths.length, kept: req.limits.max_paths});
+    paths = paths.slice(0, req.limits.max_paths);
+  }
+  const truncated = truncation.length > 0;
+  return {status: paths.length ? "exposed" : (truncated ? "inconclusive" : "no_exposure_found"),
+    shortest_hops: paths.length ? Math.min(...paths.map(p => p.hops)) : null,
+    target_listed: listed.get(req.address) || [], paths, truncated, truncation, stats: stats.asDict()};
+}
+const resultCore = result => Object.fromEntries(Object.entries(result).filter(([k]) => k !== "diagnostics"));
+
+function spansCover(spans, fromBlock, toBlock){
+  let at = fromBlock;
+  for (const [lo, hi] of spans.slice().sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]))){ if (lo !== at) return false; at = hi + 1; }
+  return at === toBlock + 1;
+}
+function probeProblems(probe, chainId){
+  if (!isPlainObject(probe)) return ["the evidence has no chain_probe: the network the endpoint served is not recorded"];
+  const body = probe.body;
+  if (!sameJson(probe.rpc === undefined ? null : probe.rpc, {method: CHAIN_PROBE_METHOD, params: []}) || typeof body !== "string" || sha256Hex(enc.encode(body)) !== probe.sha256)
+    return ["the chain_probe is not an eth_chainId answer that matches its sha256"];
+  let doc;
+  try { doc = JSON.parse(body); } catch (e){ return ["the chain_probe body is not JSON"]; }
+  const answered = isPlainObject(doc) ? doc.result : null;
+  if (typeof answered !== "string" || answered.toLowerCase() !== chainId) return [`the endpoint answered chain id ${pySlice(pyStr(answered), 20)}, the request says ${chainId}`];
+  return [];
+}
+function indexResponses(evidence, req){
+  const tokens = new Map(req.tokens.map(t => [t.address, t]));
+  const chain = req.chain, problems = [], pages = new Map();
+  evidence.responses.forEach((r, i) => {
+    try {
+      const q = field(r, "query");
+      const tokenAddress = field(q, "token_address");
+      const token = typeof tokenAddress === "string" ? tokens.get(tokenAddress) : undefined;
+      if (token === undefined) throw new FieldError("token_address");
+      const role = field(q, "role"), node = field(q, "node"), lo = field(q, "from_block"), hi = field(q, "to_block");
+      if (!["to", "from"].includes(role) || !isAddressOf(chain, node) || !(isExposureInt(lo) && isExposureInt(hi) && req.from_block <= lo && lo <= hi && hi <= req.to_block))
+        throw new EvidenceError("the query is malformed or outside the request's range");
+      const body = field(r, "body");
+      if (typeof body !== "string" || sha256Hex(enc.encode(body)) !== field(r, "sha256")) throw new EvidenceError("the body does not match its sha256");
+      const sent = own(r, "rpc") ? r.rpc : null;
+      if (chain === "TRX" || sent !== null){
+        const want = {method: "eth_getLogs", params: [logFilter(token.address, role, node, lo, hi, chain)]};
+        if (!sameJson(sent, want)) throw new EvidenceError("the recorded eth_getLogs parameters are not the ones the query implies");
+      }
+      const key = JSON.stringify([token.symbol, role, node]);
+      if (!pages.has(key)) pages.set(key, []);
+      pages.get(key).push([lo, hi, parseLogs(body, token, role, node, lo, hi, chain)]);
+    } catch (e){
+      if (e instanceof EvidenceError) problems.push(`response ${i}: ${e.message}`);
+      else if (e instanceof FieldError) problems.push(`response ${i}: a field is missing or of the wrong type`);
+      else throw e;
+    }
+  });
+  if (chain === "TRX") problems.push(...probeProblems(evidence.chain_probe, req.chain_id));
+  const nodes = new Map();
+  for (const [key, got] of pages){
+    const [symbol, role, node] = JSON.parse(key);
+    if (spansCover(got.map(([lo, hi]) => [lo, hi]), req.from_block, req.to_block)){
+      const merged = got.flatMap(([, , e]) => e.transfers).sort(byOrderThenTx);
+      nodes.set(key, {transfers: merged, ignored: got.reduce((n, [, , e]) => n + e.ignored, 0)});
+    } else problems.push(`the recorded pages for ${symbol}:${role}:${node} do not cover blocks ${req.from_block} to ${req.to_block} exactly once`);
+  }
+  return {nodes, problems};
+}
+function rederive(evidence){
+  if (evidence.format !== EXPOSURE_FORMAT) throw new EvidenceError(`the evidence format is not ${EXPOSURE_FORMAT}`);
+  const need = k => { if (!own(evidence, k)) throw new EvidenceError(`the evidence has no ${pyRepr(k)}`); return evidence[k]; };
+  const req = normaliseRequest(need("request")), lists = need("lists"), responses = need("responses");
+  if (!Array.isArray(responses)) throw new EvidenceError("responses are malformed");
+  if (!Array.isArray(lists) || !lists.every(x => isPlainObject(x) && own(x, "list_id") && own(x, "entries"))) throw new EvidenceError("lists are malformed");
+  const {nodes, problems} = indexResponses(evidence, req);
+  const expand = (token, role, node) => nodes.get(JSON.stringify([token.symbol, role, node])) || null;
+  return [runWalk(req, lists, expand), problems];
+}
+
+function firstDifference(a, b, path = ""){
+  if (pyType(a) !== pyType(b)) return `${path || "result"} differs in kind`;
+  if (isPlainObject(a)){
+    for (const k of sortedCodePoints([...new Set([...Object.keys(a), ...Object.keys(b)])])){
+      if (!own(a, k) || !own(b, k)) return `${path}/${k} is present in only one`;
+      const d = firstDifference(a[k], b[k], `${path}/${k}`);
+      if (d) return d;
+    }
+    return "";
+  }
+  if (Array.isArray(a)){
+    if (a.length !== b.length) return `${path || "list"} has ${a.length} items, re-derived ${b.length}`;
+    for (let i = 0; i < a.length; i++){ const d = firstDifference(a[i], b[i], `${path}[${i}]`); if (d) return d; }
+    return "";
+  }
+  return a === b ? "" : `${path} is ${pyRepr(a)}, re-derived ${pyRepr(b)}`;
+}
+function checkReceiptParams(params, evidence){
+  const out = [];
+  let digest;
+  try { digest = exposureSha(evidence); }
+  catch (e){ if (e instanceof HashError) return [{name: "evidence_digest", ok: false, detail: `the evidence cannot be hashed (${e.message})`}]; throw e; }
+  const signed = params.evidence_sha256;
+  out.push({name: "evidence_digest", ok: signed === digest, detail: signed === digest ? "the evidence is the document the receipt signed"
+    : `the receipt signs ${pySlice(pyStr(signed), 16)}, the evidence hashes to ${digest.slice(0, 16)}`});
+  let derived, problems;
+  try { [derived, problems] = rederive(evidence); }
+  catch (e){ if (e instanceof EvidenceError){ out.push({name: "logs", ok: false, detail: e.message}); return out; } throw e; }
+  const reqOk = sameJson(own(params, "request") ? params.request : null, own(evidence, "request") ? evidence.request : null);
+  out.push({name: "request", ok: reqOk, detail: reqOk ? "the signed request is the recorded one" : "the signed request differs from the one recorded"});
+  const commitments = evidence.lists.map(x => ({list_id: x.list_id, entries_sha256: entriesSha(x.entries), version: own(x, "version") ? x.version : null, digest: own(x, "digest") ? x.digest : null}));
+  const signedLists = (Array.isArray(params.lists) ? params.lists : []).filter(isPlainObject)
+    .map(x => Object.fromEntries(["list_id", "entries_sha256", "version", "digest"].map(k => [k, own(x, k) ? x[k] : null])));
+  const sameLists = sameJson(signedLists, commitments);
+  out.push({name: "lists", ok: sameLists, detail: sameLists ? "the list entries hash to the signed commitments"
+    : (firstDifference(signedLists, commitments, "lists") || "the list commitments differ")});
+  out.push({name: "logs", ok: !problems.length, detail: !problems.length
+    ? `${evidence.responses.length} recorded response(s) hash, answer their queries and cover their ranges` : problems.slice(0, 3).join("; ")});
+  const signedResult = params.result;
+  const want = isPlainObject(signedResult) ? resultCore(signedResult) : null;
+  const same = want !== null && sameJson(want, derived);
+  const diff = same ? "" : (want !== null ? firstDifference(want, derived) : "the receipt signs no result");
+  out.push({name: "result", ok: same, detail: same ? `re-derived: ${derived.status}, ${derived.paths.length} path(s), truncated=${derived.truncated ? "True" : "False"}` : (diff || "the result differs")});
+  return out;
+}
+function checkExposureBundle(receipts, documents, supplied){
+  if (!receipts.length) return [];
+  if (!supplied) return receipts.map(([rid]) => [null, `exposure ${rid}: not re-derived, no --exposure evidence was given. The signature, hash and chain checks above still apply`]);
+  const byDigest = new Map();
+  for (const held of documents){ try { byDigest.set(exposureSha(held), held); } catch (e){ if (!(e instanceof HashError)) throw e; } }
+  const lines = [];
+  for (const [rid, params] of receipts){
+    let doc = byDigest.get(pyStr(params.evidence_sha256));
+    if (doc === undefined) doc = documents.find(d => sameJson(own(d, "request") ? d.request : null, own(params, "request") ? params.request : null));
+    if (doc === undefined){
+      lines.push([false, `exposure ${rid}: no evidence file matches this receipt (it signs evidence ${pySlice(pyStr(params.evidence_sha256), 16)}). A withheld or replaced file fails`]);
+      continue;
+    }
+    for (const c of checkReceiptParams(params, doc)) lines.push([c.ok, `exposure ${rid} ${c.name}: ${c.detail}`]);
+  }
+  return lines;
+}
+function parseEvidenceText(text){
+  const unsafe = findUnsafeNumberLiterals(text);
+  if (unsafe.length) throw new InputError("exposure evidence: number literal " + unsafe[0] + " is not reproducible byte-for-byte by both verifiers");
+  let doc;
+  try { doc = JSON.parse(text); } catch (e){ throw new InputError("input is not valid JSON: " + e.message); }
+  if (!isPlainObject(doc)) throw new InputError("an exposure evidence file is not a JSON object");
+  return doc;
+}
+
 function parseJsonText(text, label){
   try { return JSON.parse(text); }
   catch (e){ throw new InputError("input is not valid JSON: " + e.message); }
@@ -1372,6 +1855,7 @@ function verifyBundleChecks(bundle, ctx){
     const base = verifyReceipt(r, prev);
     let replayOk = null, replayDetail = REPLAY_NOT_RUN;
     if (replayWith && r.action.type === CLEARANCE_TYPE) replayDetail = REPLAY_NOT_SCREENING;
+    else if (replayWith && r.action.type === EXPOSURE_TYPE) replayDetail = REPLAY_NOT_EXPOSURE;
     else if (replayWith) [replayOk, replayDetail] = verifyReplay(r, replayWith);
     const wallet = checkWalletProof(r.action.params);
     const [pqOk, pqState, pqDetail] = checkPq(r.action.params, base.computed, r.verdict.signature, ctx.pqSignatures, r.verdict.authorizer_id, ctx.pqKeys, ctx.requireHybrid);
@@ -1446,7 +1930,9 @@ function describeScope(result, ctx, bundle){
   if (result.rulebookOk === true){
     parts.push("integrity and replay: signature, hash, chain, action-binding, re-derived verdict");
     const skipped = result.checks.filter(c => c.replayOk === null).length;
-    if (skipped) parts.push(`${skipped} hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead)`);
+    const traces = bundle.receipts.filter(r => r.action.type === EXPOSURE_TYPE).length;
+    if (skipped - traces > 0) parts.push(`${skipped - traces} hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead)`);
+    if (traces) parts.push(`${traces} exposure trace receipt(s) are not screening decisions and are not replayed (the exposure check re-derives their logs)`);
   } else parts.push("integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay)");
   const states = result.checks.map(c => c.pqState);
   if (ctx.requireHybrid || ctx.pqSignaturesGiven || states.some(s => s !== "none")){
@@ -1460,7 +1946,7 @@ function describeScope(result, ctx, bundle){
     parts.push("transparency: head " + (ctx.logKey !== null ? "pinned" : "NOT pinned") + ", witnesses " + (ctx.policy !== null ? "checked" : "not checked")
       + ", earlier head " + (ctx.priorHead !== null ? "checked" : "not checked") + ", inclusion and bundle length against the head");
   if (ctx.vaultGiven) parts.push("PII vault records checked against signed commitments");
-  if (bundle.receipts.some(r => r.action.type === EXPOSURE_TYPE)) parts.push("exposure: NOT re-derived");
+  if (bundle.receipts.some(r => r.action.type === EXPOSURE_TYPE)) parts.push("exposure: " + (ctx.exposureGiven ? "re-derived from evidence" : "NOT re-derived"));
   return parts.join("; ");
 }
 
@@ -1487,7 +1973,8 @@ function run(inputs){
   if (badKeys.length) return fail2(badKeys.join("; "));
 
   let bundle, rulebook = null, pqSignatures = {}, pqKeys = null, transparency = null, policy = null, priorHead = null, approvers = null;
-  const vaultRecords = [];
+  const vaultRecords = [], exposureDocs = [];
+  const exposureGiven = Array.isArray(inputs.exposure);
   try {
     bundle = validateBundle(loadAdmitted(inputs.bundle, "receipt bundle"));
     if (given(inputs.rulebook)) rulebook = validateRulebook(loadAdmitted(inputs.rulebook, "rulebook"));
@@ -1512,6 +1999,7 @@ function run(inputs){
     if (given(inputs.witnesses)) policy = validateWitnessPolicy(parseJsonText(inputs.witnesses));
     if (given(inputs.priorHead)) priorHead = validateTreeHead(parseJsonText(inputs.priorHead), "tree head");
     if (given(inputs.approvers)) approvers = validateApprovers(parseJsonText(inputs.approvers));
+    if (exposureGiven) for (const text of inputs.exposure) exposureDocs.push(parseEvidenceText(text));
   } catch (e){
     if (e instanceof InputError) return fail2(e.message);
     throw e;
@@ -1521,11 +2009,16 @@ function run(inputs){
     return fail2("--pq-signatures given but no receipt declares an ML-DSA key: the file would be ignored, and a signature nobody checked must not read as a check that ran");
 
   const ctx = {rulebook, pqSignatures, pqKeys, requireHybrid: !!inputs.requireHybrid, approvers,
-    pqSignaturesGiven, transparency, policy, priorHead, logKey: given(inputs.logKey) ? inputs.logKey : null, vaultGiven: vaultTexts.length > 0};
+    pqSignaturesGiven, transparency, policy, priorHead, logKey: given(inputs.logKey) ? inputs.logKey : null, vaultGiven: vaultTexts.length > 0, exposureGiven};
   const result = verifyBundleChecks(bundle, ctx);
-  // exposure receipts: the browser takes no evidence files, so these are always "not re-derived".
-  const side = bundle.receipts.filter(r => r.action.type === EXPOSURE_TYPE).map(r =>
-    [null, `exposure ${r.receipt_id}: not re-derived, no --exposure evidence was given. The signature, hash and chain checks above still apply`]);
+  // exposure receipts: re-derived from the evidence files given (the command line's --exposure), else "not re-derived".
+  let side;
+  try {
+    side = checkExposureBundle(bundle.receipts.filter(r => r.action.type === EXPOSURE_TYPE).map(r => [r.receipt_id, r.action.params]), exposureDocs, exposureGiven);
+  } catch (e){
+    if (e instanceof InputError) return fail2(e.message);
+    throw e;
+  }
   if (transparency !== null)
     side.push(...verifyTransparency(bundle, result.hashes, transparency, {pinnedLogKey: ctx.logKey, policy, priorHead,
       pinnedPqKey: given(inputs.logPqKey) ? inputs.logPqKey : null, requireHybrid: ctx.requireHybrid}));
@@ -1578,4 +2071,4 @@ function run(inputs){
     receipts: result.checks, side: side.map(([state, line]) => ({state, line})), rulebook: {state: rulebookOk, detail: result.rulebookDetail}, bundle};
 }
 
-export { run, validateBundle, verifyReceipt, admitBundleText, canon };
+export { run, validateBundle, verifyReceipt, admitBundleText, canon, checkReceiptParams, rederive };

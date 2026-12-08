@@ -8,6 +8,9 @@
 .fx__facts, .wp__steps { margin: 22px 0 0; padding-left: 1.1em; display: grid; gap: 10px; font-size: 15.5px; line-height: 1.5; color: var(--tg-night-dim); max-width: 52ch; }
 .wp__steps { color: var(--tg-ink); }
 .fx__facts strong { color: var(--tg-night-ink); white-space: nowrap; }
+.fx__samples { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fx__samples .fx__btn[aria-pressed='true'] { background: var(--tg-teal); color: #fff; box-shadow: none; }
+.fx__facts[hidden] { display: none; }
 .fx__controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .fx__btn { min-height: 44px; font-size: 15px; padding: 0 18px; }
 .fx__btn[aria-pressed='true'] { background: var(--tg-block); color: #fff; box-shadow: none; }

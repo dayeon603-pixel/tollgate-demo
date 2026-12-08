@@ -100,9 +100,9 @@ test('A1: the report form\'s URL-fragment context comes back as capped plain str
   assert.deepEqual(readContext('#ctx=not-json'), {});
 });
 
-test('A1: every dynamic href is a route fragment, a guarded Etherscan link, a blob/mailto built in code, or bundled data', async () => {
+test('A1: every dynamic href is a route fragment, a guarded Etherscan or Tronscan link, a blob/mailto built in code, or bundled data', async () => {
   const allowed = [
-    /^['"`]#/, /^`#\$\{/, /^etherscan(Tx|Addr)\(/, /^url$/, /^href$/, /^result\.url$/, /^p\.url$/, /^`#\$\{prefix\}/,
+    /^['"`]#/, /^`#\$\{/, /^etherscan(Tx|Addr)\(/, /^sample\.explorerTx\(/, /^url$/, /^href$/, /^result\.url$/, /^p\.url$/, /^`#\$\{prefix\}/,
   ];
   for (const file of ownJs) {
     const text = await read(file);
@@ -112,6 +112,11 @@ test('A1: every dynamic href is a route fragment, a guarded Etherscan link, a bl
       assert.ok(allowed.some((re) => re.test(expr)), `${file}: unreviewed dynamic href ${expr}`);
     }
   }
+  // The exposure card's explorer link (Etherscan or Tronscan) is built only after the hash matched 0x and 64 hex digits.
+  const exposure = await read('js/exposure-ui.js');
+  assert.match(exposure, /if \(!TX_HASH\.test\(hash\)\) return el\('span'/);
+  assert.match(exposure, /explorerTx: \(hash\) => `https:\/\/etherscan\.io\/tx\/\$\{hash\}`/);
+  assert.match(exposure, /explorerTx: \(hash\) => `https:\/\/tronscan\.org\/#\/transaction\/\$\{hash\.slice\(2\)\}`/);
   const chain = await read('js/ws/view-chain.js');
   assert.match(chain, /const etherscanTx = \(hash\) => \(\/\^0x\[0-9a-fA-F\]\{64\}\$\/\.test\(hash\)/);
   assert.match(chain, /const etherscanAddr = \(a\) => \(\/\^0x\[0-9a-fA-F\]\{40\}\$\/\.test\(a\)/);

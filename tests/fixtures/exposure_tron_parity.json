@@ -1,0 +1,44 @@
+{
+ "good evidence": {
+  "exit": 0,
+  "lines": [
+   "bundle: list_snapshot=112dfd2697e20e56\u2026 rulebook='OFAC-SDN-112dfd2697e2' receipts=1",
+   "rulebook: none supplied",
+   "  [PASS] rcpt:tron-exposure-0 (seq 0)",
+   "  [PASS] exposure rcpt:tron-exposure-0 evidence_digest: the evidence is the document the receipt signed",
+   "  [PASS] exposure rcpt:tron-exposure-0 request: the signed request is the recorded one",
+   "  [PASS] exposure rcpt:tron-exposure-0 lists: the list entries hash to the signed commitments",
+   "  [PASS] exposure rcpt:tron-exposure-0 logs: 7 recorded response(s) hash, answer their queries and cover their ranges",
+   "  [PASS] exposure rcpt:tron-exposure-0 result: re-derived: exposed, 1 path(s), truncated=True",
+   "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); exposure: re-derived from evidence",
+   "overall: PASS (1/1 receipts verified)"
+  ]
+ },
+ "one amount edited": {
+  "exit": 1,
+  "lines": [
+   "bundle: list_snapshot=112dfd2697e20e56\u2026 rulebook='OFAC-SDN-112dfd2697e2' receipts=1",
+   "rulebook: none supplied",
+   "  [PASS] rcpt:tron-exposure-0 (seq 0)",
+   "  [FAIL] exposure rcpt:tron-exposure-0 evidence_digest: the receipt signs 7e41e70158e13cfe, the evidence hashes to b2a62c8cfbfaf06c",
+   "  [PASS] exposure rcpt:tron-exposure-0 request: the signed request is the recorded one",
+   "  [PASS] exposure rcpt:tron-exposure-0 lists: the list entries hash to the signed commitments",
+   "  [FAIL] exposure rcpt:tron-exposure-0 logs: response 2: the body does not match its sha256",
+   "  [FAIL] exposure rcpt:tron-exposure-0 result: /paths has 1 items, re-derived 0",
+   "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); exposure: re-derived from evidence",
+   "overall: FAIL (1/1 receipts verified)"
+  ]
+ },
+ "no evidence": {
+  "exit": 3,
+  "lines": [
+   "bundle: list_snapshot=112dfd2697e20e56\u2026 rulebook='OFAC-SDN-112dfd2697e2' receipts=1",
+   "rulebook: none supplied",
+   "  [PASS] rcpt:tron-exposure-0 (seq 0)",
+   "  [not checked] exposure rcpt:tron-exposure-0: not re-derived, no --exposure evidence was given. The signature, hash and chain checks above still apply",
+   "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); exposure: NOT re-derived",
+   "overall: PASS with 1 unchecked (1/1 receipts verified)"
+  ]
+ },
+ "tx_hash_edited": "0xa0c2819b8e44d7092b0cba777d306803a772713d2facba2dca765dc5c6b6115a"
+}

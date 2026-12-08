@@ -46,12 +46,22 @@
       <div class="tg-wrap fx__grid">
         <div class="fx__intro">
           <h1 id="fx-title">Indirect exposure, re-derived here.</h1>
-          <p class="tg-lead">Did funds reach this address from a sanctioned one? This page replays one recorded trace from its raw Ethereum logs, in your browser, and checks the result against the signed receipt.</p>
-          <ul class="fx__facts">
+          <p class="tg-lead">Did funds reach this address from a sanctioned one? This page replays one recorded trace from its raw chain logs, in your browser, and checks the result against the signed receipt.</p>
+          <div class="fx__samples" role="group" aria-label="Recorded trace">
+            <button type="button" class="tg-pill tg-pill--quiet fx__btn" id="fx-s-eth" aria-pressed="true" disabled>Ethereum, USDT</button>
+            <button type="button" class="tg-pill tg-pill--quiet fx__btn" id="fx-s-trx" aria-pressed="false" disabled>Tron, USDT-TRC20</button>
+          </div>
+          <ul class="fx__facts" id="fx-facts-eth">
             <li>Real USDT transfers made on <strong>2022-04-05</strong>, on Ethereum mainnet.</li>
             <li>Judged against the OFAC list as Tollgate held it on <strong>2026-12-05</strong>. The first address is <strong>listed today</strong>. This page does not say it was listed when the transfers happened.</li>
             <li>Tollgate holds no attribution data, so the middle address has no label. The only name shown is the OFAC entry&rsquo;s.</li>
             <li><strong>One recorded run</strong>, three addresses read. It gives no rate and no coverage.</li>
+          </ul>
+          <ul class="fx__facts" id="fx-facts-trx" hidden>
+            <li><strong>Real</strong> USDT-TRC20 transfers on Tron mainnet, blocks <strong>73,340,000 to 73,344,998</strong>, read from TronGrid&rsquo;s public node on <strong>2026-12-08</strong>. The recorded responses are unedited.</li>
+            <li>Judged against the OFAC SDN list published <strong>10/21/2026</strong> and fetched 2026-10-27. The first address is listed in that snapshot. This page does not say when it was listed.</li>
+            <li>Tollgate holds no attribution data, so the middle address has no label.</li>
+            <li><strong>One recorded run, cut short:</strong> 2 of the 13 senders to the middle address were not followed, so the result says nothing about those two. One node answered and nothing cross-checks it. The receipt is signed with the published demo key and authorizes nothing real.</li>
           </ul>
           <div class="fx__controls">
             <button type="button" class="tg-pill tg-pill--btn fx__btn" id="fx-run" disabled>Re-derive from the logs</button>
@@ -76,15 +86,15 @@
           <dl class="rcpt__fields fx__fields">
             <div class="fx__wide"><dt>Screened address</dt><dd class="mono" id="fx-f-address">-</dd></div>
             <div><dt>Blocks read</dt><dd id="fx-f-blocks">-</dd></div>
-            <div><dt>Log source recorded</dt><dd id="fx-f-source">-</dd></div>
+            <div><dt id="fx-dt-source">Log source recorded</dt><dd id="fx-f-source">-</dd></div>
             <div><dt>OFAC snapshot judged against</dt><dd class="mono" id="fx-f-list">-</dd></div>
-            <div><dt>Snapshot taken</dt><dd id="fx-f-moment">-</dd></div>
+            <div><dt id="fx-dt-moment">Snapshot taken</dt><dd id="fx-f-moment">-</dd></div>
             <div class="fx__wide"><dt>Evidence digest the receipt signs</dt><dd class="mono" id="fx-f-digest">-</dd></div>
           </dl>
           <details class="fx__files">
             <summary>Recorded files and their sha256, computed here</summary>
             <ul id="fx-files" class="fx__filelist"></ul>
-            <p class="fx__small">These are copies of <span class="mono">results/exposure/run1_complete/</span> in the research repo. The receipt&rsquo;s Ed25519 signature and hash chain are not checked by this page. <span class="mono">tollgate-verify</span> checked them when the run was recorded:</p>
+            <p class="fx__small" id="fx-files-note">These are copies of <span class="mono">results/exposure/run1_complete/</span> in the research repo. The receipt&rsquo;s Ed25519 signature and hash chain are not checked by this page. <span class="mono">tollgate-verify</span> checked them when the run was recorded:</p>
             <pre class="fx__pre" id="fx-verify-txt" tabindex="0"></pre>
           </details>
         </div>
