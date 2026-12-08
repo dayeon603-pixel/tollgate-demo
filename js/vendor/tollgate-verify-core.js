@@ -245,6 +245,7 @@ const PQ_CONTEXT = enc.encode("tollgate-receipt-hybrid/1");
 const STH_CONTEXT = enc.encode("tollgate-sth/1");
 const WITNESS_CONTEXT = "tollgate-witness/2";
 const WITNESS_PQ_CONTEXT = "tollgate-witness-hybrid/1";
+const WITNESS_ROTATION_CONTEXT = "tollgate-witness-rotation/1";
 const CLEARANCE_CONTEXT = "tollgate-clearance/1";
 const CLEARANCE_CORE = ["hold_receipt_hash", "decision", "reason_code", "cleared_at", "clearance_id"];
 const CLEARANCE_ALLOWED = new Set([...CLEARANCE_CORE, "approvals", "pq", "idempotency_key"]);
@@ -1123,8 +1124,66 @@ function checkConsistency(older, newer, pathHex){
   if (verifyConsistency(older.tree_size, newer.tree_size, first, second, raw)) return [true, `size ${older.tree_size} is a prefix of size ${newer.tree_size}`];
   return [false, "no valid consistency proof: the newer head does not extend the older one"];
 }
+function validateRotationRecord(raw){
+  requireExactKeys(raw, ["old_witness_id", "new_witness_id", "new_pq_public_key", "issued_at", "signature", "pq_signature"],
+    ["old_witness_id", "new_witness_id", "issued_at", "signature"], "rotation record");
+  for (const k of [raw.old_witness_id, raw.new_witness_id]) if (!isLowerHex(k, ED25519_KEY_HEX)) throw new InputError("a rotation names witness keys of 64 lowercase hex digits");
+  if (raw.old_witness_id === raw.new_witness_id) throw new InputError("a rotation changes the key");
+  const newPq = raw.new_pq_public_key === undefined ? "" : raw.new_pq_public_key;
+  if (typeof newPq !== "string" || (newPq !== "" && !isLowerHex(newPq, ML_DSA_65_KEY_HEX))) throw new InputError("a rotation's ML-DSA-65 key is empty or 3904 lowercase hex digits");
+  if (typeof raw.issued_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(raw.issued_at)) throw new InputError("a rotation's issued_at is YYYY-MM-DDTHH:MM:SSZ");
+  if (!isLowerHex(raw.signature, 128)) throw new InputError("a rotation signature is 128 lowercase hex digits");
+  const pqSig = raw.pq_signature === undefined ? "" : raw.pq_signature;
+  if (typeof pqSig !== "string" || (pqSig !== "" && !isLowerHex(pqSig, 2 * 3309))) throw new InputError("a rotation's ML-DSA-65 signature is empty or 6618 lowercase hex digits");
+  return {old: raw.old_witness_id, next: raw.new_witness_id, newPq, issuedAt: raw.issued_at, signature: raw.signature, pqSignature: pqSig};
+}
+function rotationMessage(r){
+  return enc.encode(`${WITNESS_ROTATION_CONTEXT}\n${r.old}\n${r.next}\n${r.newPq}\n${r.issuedAt}\n`);
+}
+function rotationFault(r, pqKey){
+  const message = rotationMessage(r);
+  let ok = false;
+  try { ok = noble().ed25519.verify(hexBytes(r.signature), message, hexBytes(r.old), {zip215: false}); } catch (e){ ok = false; }
+  if (!ok) return "a rotation record's signature does not verify under the key it rotates away from";
+  if (pqKey === null) return null;
+  if (!r.pqSignature) return "a rotation of a witness whose ML-DSA-65 key is pinned must carry the old ML-DSA-65 signature";
+  let pqOk = false;
+  try { pqOk = noble().ml_dsa65.verify(hexBytes(r.pqSignature), message, hexBytes(pqKey), {context: enc.encode(WITNESS_ROTATION_CONTEXT)}); } catch (e){ pqOk = false; }
+  return pqOk ? null : "a rotation record's ML-DSA-65 signature does not verify under the pinned key";
+}
+// tollgate_verify.witness.resolve_witnesses: the key that fills each slot after rotations and revocations.
+function resolveWitnesses(policy){
+  const byOld = new Map();
+  for (const r of policy.rotations){
+    if (byOld.has(r.old)) throw new InputError("two rotations start at one key: a key rotates once");
+    byOld.set(r.old, r);
+  }
+  const revoked = new Set(policy.revoked), claimed = new Set(policy.witnesses), reached = new Set(), live = new Map();
+  let followed = 0;
+  for (const slot of policy.witnesses){
+    let key = slot, pqKey = policy.pqKeys.has(slot) ? policy.pqKeys.get(slot) : null;
+    for (;;){
+      const step = byOld.get(key);
+      if (step === undefined) break;
+      reached.add(key);
+      if (revoked.has(key)) break;
+      const fault = rotationFault(step, pqKey);
+      if (fault !== null) throw new InputError(fault);
+      if (claimed.has(step.next)) throw new InputError("a rotation leads to a key that a policy slot or chain already uses");
+      claimed.add(step.next);
+      key = step.next; pqKey = step.newPq === "" ? null : step.newPq;
+      followed += 1;
+    }
+    if (!revoked.has(key)){
+      if (policy.hybrid && pqKey === null) throw new InputError("a hybrid policy needs an ML-DSA-65 key for every live witness, after rotations too");
+      live.set(key, {slot, pqKey});
+    }
+  }
+  for (const old of byOld.keys()) if (!reached.has(old)) throw new InputError("a rotation record starts at a key that no policy witness's chain reaches");
+  return {live, followed};
+}
 function validateWitnessPolicy(raw){
-  requireExactKeys(raw, ["threshold", "witnesses", "pq_keys", "hybrid"], ["threshold", "witnesses"], "witness policy");
+  requireExactKeys(raw, ["threshold", "witnesses", "pq_keys", "hybrid", "revoked", "rotations"], ["threshold", "witnesses"], "witness policy");
   requireInt(raw.threshold, "threshold", 1);
   if (!Array.isArray(raw.witnesses) || raw.witnesses.some(k => typeof k !== "string")) throw new InputError("witnesses: must be a list of strings");
   for (const k of raw.witnesses) if (!isLowerHex(k, ED25519_KEY_HEX)) throw new InputError("a witness key is 64 lowercase hex digits (Ed25519)");
@@ -1145,29 +1204,44 @@ function validateWitnessPolicy(raw){
     hybrid = raw.hybrid;
   }
   if (hybrid && raw.witnesses.some(k => !pqKeys.has(k))) throw new InputError("a hybrid policy pins an ML-DSA-65 key for every witness");
-  return {threshold: raw.threshold, witnesses: raw.witnesses, pqKeys, hybrid};
+  let revoked = [];
+  if (raw.revoked !== undefined){
+    if (!Array.isArray(raw.revoked) || raw.revoked.some(k => !isLowerHex(k, ED25519_KEY_HEX))) throw new InputError("a revoked key is 64 lowercase hex digits (Ed25519)");
+    if (new Set(raw.revoked).size !== raw.revoked.length) throw new InputError("revoked keys must be distinct");
+    revoked = raw.revoked;
+  }
+  let rotations = [];
+  if (raw.rotations !== undefined){
+    if (!Array.isArray(raw.rotations)) throw new InputError("rotations: must be a list");
+    rotations = raw.rotations.map(r => { if (!isPlainObject(r)) throw new InputError("a rotation record must be an object"); return validateRotationRecord(r); });
+  }
+  const policy = {threshold: raw.threshold, witnesses: raw.witnesses, pqKeys, hybrid, revoked, rotations};
+  policy.resolved = resolveWitnesses(policy);
+  return policy;
 }
 function cosignMessage(head){
   return enc.encode(`${WITNESS_CONTEXT}\n${head.log_id}\n${head.tree_size}\n${head.root_hash}\n${head.log_public_key}\n${head.pq_public_key}\n`);
 }
 function verifyCosignatures(head, cosignatures, policy){
-  const valid = new Set(), message = cosignMessage(head);
+  const valid = new Set(), message = cosignMessage(head), {live, followed} = policy.resolved;
   for (const c of cosignatures){
-    if (!policy.witnesses.includes(c.witness_id) || valid.has(c.witness_id)) continue;
+    const resolved = live.get(c.witness_id);
+    if (resolved === undefined || valid.has(resolved.slot)) continue;
     let ok = false;
     try { ok = noble().ed25519.verify(hexBytes(c.signature), message, hexBytes(c.witness_id), {zip215: false}); } catch (e){ ok = false; }
     if (!ok) continue;
     if (policy.hybrid && !c.pq_signature) continue;
-    const pqKey = policy.pqKeys.get(c.witness_id);
-    if (c.pq_signature && pqKey !== undefined){
+    const pqKey = resolved.pqKey;
+    if (c.pq_signature && pqKey !== null){
       let pqOk = false;
       try { pqOk = noble().ml_dsa65.verify(hexBytes(c.pq_signature), concatBytes(message, hexBytes(c.signature)), hexBytes(pqKey), {context: enc.encode(WITNESS_PQ_CONTEXT)}); } catch (e){ pqOk = false; }
       if (!pqOk) continue;
     }
-    valid.add(c.witness_id);
+    valid.add(resolved.slot);
   }
   const scope = policy.hybrid ? ", both the Ed25519 and the ML-DSA-65 half required" : "";
-  return [valid.size >= policy.threshold, `${valid.size} of ${policy.witnesses.length} policy witnesses cosigned, ${policy.threshold} required${scope}`];
+  const keys = (policy.revoked.length > 0 || policy.rotations.length > 0) ? `; ${policy.revoked.length} revoked key(s) listed, ${followed} rotation(s) followed` : "";
+  return [valid.size >= policy.threshold, `${valid.size} of ${policy.witnesses.length} policy witnesses cosigned, ${policy.threshold} required${scope}${keys}`];
 }
 function validateTransparencyDoc(raw){
   requireExactKeys(raw, ["format", "tree_head", "cosignatures", "proofs", "consistency"], ["format", "tree_head"], "transparency");

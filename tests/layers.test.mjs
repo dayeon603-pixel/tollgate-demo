@@ -129,3 +129,19 @@ test('request ids: a repeated id fails the later receipt and names the first', (
   assert.equal(want.exit, 1);
   assert.ok(want.lines.some((l) => l.includes('request id: the request id was already used by the receipt at seq 0')));
 });
+
+// Witness key rotation and revocation. SAMPLE data: throwaway keys, minted by the Tollgate repository's own
+// tooling (scripts/gen_witness_rotation_parity.py), the command line's output recorded beside each policy.
+const rotation = JSON.parse(await read('tests/fixtures/witness_rotation_parity.json'));
+assert.match(rotation.label, /^Sample data\./);
+for (const [name, want] of Object.entries(rotation).filter(([k]) => k !== 'label')) {
+  test(`witness rotation (sample): ${name} gives the command line's exit code and report`, () => {
+    const result = run({ ...NOTHING, bundle: want.bundle, transparency: want.transparency, witnesses: want.witnesses, logKey: want.logKey });
+    assert.equal(result.exit, want.exit, `${name}: exit code`);
+    assert.deepEqual(result.lines, want.lines, `${name}: report`);
+  });
+}
+
+test('witness rotation (sample): the fixture holds public keys and signatures only', () => {
+  assert.doesNotMatch(JSON.stringify(rotation), /private|secret|seed|BEGIN [A-Z ]*KEY|"d"\s*:/i);
+});

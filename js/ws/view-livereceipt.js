@@ -4,7 +4,10 @@ import { CHAIN_LABEL, LIVE_MAX_RECEIPTS } from './stream.js';
 
 export function liveReceiptView(ctx, record) {
   const { tape } = ctx.live;
-  const entry = record.epoch === tape.epoch ? tape.ledger.find(record.receiptId) : null;
+  // Keep the ledger the receipt was found in: the stream swaps `tape.ledger` for a new one when the window rolls,
+  // and the entry's segment index only means something in the ledger it came from.
+  const { ledger } = tape;
+  const entry = record.epoch === tape.epoch ? ledger.find(record.receiptId) : null;
   const out = h('div', { class: 'receipt-live', role: 'status', 'aria-live': 'polite' });
   const body = h('div', { class: 'case' });
   body.append(
@@ -23,9 +26,9 @@ export function liveReceiptView(ctx, record) {
       ['Screening time', `${record.ms.toFixed(1)} ms, measured in this browser`],
     ]));
   const verify = h('button', { type: 'button', class: 'btn', id: 'lr-verify', disabled: !entry, on: { click: async () => {
-    const outcome = await tape.ledger.verifySegment(entry.segment);
+    const outcome = await ledger.verifySegment(entry.segment);
     clear(out).append(h('div', { class: 'banner', 'data-state': outcome.kind === 'pass' ? 'pass' : 'fail' }, h('span', { class: 'banner__lead', text: outcome.kind === 'pass' ? 'Segment verifies' : 'Segment failed' }),
-      h('span', { class: 'banner__detail', text: `${tape.ledger.segments[entry.segment].chain.receipts.length} receipts in the segment holding this one, checked with the real verifier.` })));
+      h('span', { class: 'banner__detail', text: `${ledger.segments[entry.segment].chain.receipts.length} receipts in the segment holding this one, checked with the real verifier.` })));
   } } }, 'Verify this receipt\'s segment');
   const send = h('button', { type: 'button', class: 'btn btn--primary', id: 'lr-send', disabled: record.outcome === 'ALLOW' || !ctx.ws.can(ctx.userId, 'screen'), on: { click: async () => {
     const r = await ctx.run({ op: 'screen', actor: 'api', source: 'api', address: record.to, amount: record.amountUsd, originator: record.originator });
