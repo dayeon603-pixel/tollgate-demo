@@ -7,6 +7,7 @@ import { isFinal, isOpenWork, MAX_NOTE_CHARS, MIN_NOTE_CHARS, STATUSES } from '.
 import { matchIn } from './lists.js';
 import { ageLabel } from './metrics.js';
 import { applyBulk, planBulk } from './triage.js';
+import { blockedReasons, nextStep, noteStatus } from './nextstep.js';
 
 const PAGE_DEFAULT = 14;
 const pageLen = () => pageSize(PAGE_DEFAULT);
@@ -70,7 +71,7 @@ export function renderAlerts(ctx, root) {
     clear(tableHost);
     tableHost.append(dataTable({
       caption: 'Alerts', rows: shown, rowKey: (a) => a.id, onOpen: (a) => ctx.openAlert(a.id), kind: 'case', menu: { name: 'alerts' },
-      empty: empty('No alerts match these filters.', ws.alerts.length ? 'Clear a filter to see more.' : 'Screen an address to create one.'),
+      empty: st.status === 'work' && !st.q && st.kind === 'all' && st.assignee === 'any' && ws.alerts.length ? empty('No open work.', 'Every alert is cleared or confirmed. Switch Status to All to read the closed ones.') : empty('No alerts match these filters.', ws.alerts.length ? 'Clear a filter to see more.' : 'Screen an address to create one.'),
       cols: [
         { label: 'Select', cls: 'col-select', export: false, render: (a) => h('input', { type: 'checkbox', class: 'selbox', 'aria-label': `Select ${a.id}`, 'data-sel': a.id, checked: st.selected.has(a.id), on: { change: (e) => { toggleSel(a.id, e.target.checked); } } }) },
         { label: 'Alert', open: true, render: (a) => a.id },
@@ -88,7 +89,7 @@ export function renderAlerts(ctx, root) {
       if (st.selected.has(alert.id)) tr.dataset.selected = 'true';
     });
     foot.textContent = `${all.length} alert${all.length === 1 ? '' : 's'}`;
-    foot.title = 'Keys: j and k move, x selects, a assigns to you, e escalates, c proposes clearance, Enter opens.';
+    foot.append(h('span', { class: 'keyhint' }, ' Keys: ', h('kbd', { text: 'j' }), ' ', h('kbd', { text: 'k' }), ' move, ', h('kbd', { text: 'x' }), ' select, ', h('kbd', { text: 'a' }), ' assign to me, ', h('kbd', { text: 'e' }), ' escalate, ', h('kbd', { text: 'c' }), ' propose clearance, ', h('kbd', { text: 'Enter' }), ' open.'));
     drawBulk();
   };
   function toggleSel(id, on) {
@@ -161,6 +162,9 @@ export function caseView(ctx, alertId) {
   const onList = matchIn(inForce, alert.address).length > 0;
   const body = h('div', { class: 'case' });
 
+  const step = nextStep({ alert, can, userId: ctx.userId, nameOf: (id) => actorName(ws, id), final: isFinal(alert), fourEyes: ws.requiresFourEyes(alert) });
+  body.append(h('div', { class: `nextstep nextstep--${step.tone}`, id: 'case-next', role: 'note' }, h('strong', { text: 'Next: ' }), step.text,
+    step.action ? h('button', { type: 'button', class: 'linkbtn', on: { click: () => document.getElementById(`case-${step.action}`)?.focus() } }, ` Go to ${ACTION_LABELS[step.action] ?? step.action}`) : null));
   body.append(kv([
     ['Status', statusChip(alert)],
     ['Kind', KIND_LABELS[alert.kind] + (alert.rule ? ` (${alert.rule.replace('_', ' ')})` : '')],
@@ -210,11 +214,14 @@ export function caseView(ctx, alertId) {
   const actions = h('div', { class: 'actions' }, h('h3', { text: 'Actions' }),
     h('p', { class: 'field__hint', text: `Acting as ${user.name} (${user.role}).` }),
     h('div', { class: 'fieldbox' }, h('label', { for: 'case-note', text: 'Note' }), note,
-      h('p', { id: 'case-note-hint', class: 'field__hint', text: `Required to escalate, clear, confirm or reopen (${MIN_NOTE_CHARS}+ characters). Signed into the receipt.` })));
+      h('p', { id: 'case-note-hint', class: 'field__hint', text: noteStatus('') })));
+  note.addEventListener('input', () => { const hint = document.getElementById('case-note-hint'); if (hint) hint.textContent = noteStatus(note.value, MIN_NOTE_CHARS, MAX_NOTE_CHARS); });
   if (!isFinal(alert)) {
     actions.append(h('div', { class: 'btnrow' }, button('start_review', 'Start review', { primary: alert.status === 'open' }), button('escalate', 'Escalate'), button('confirm', alert.kind === 'hold' ? 'Uphold hold' : 'Confirm hit'), button('propose_clear', fourEyes ? 'Propose clearance' : 'Clear')),
       h('div', { class: 'btnrow' }, h('div', { class: 'inline' }, h('label', { for: 'case-assignee', class: 'sr', text: 'Assign to' }), assignee, h('button', { type: 'button', class: 'btn', disabled: Boolean(can.assign), on: { click: () => act('assign', { assignee: assignee.value || null }) } }, 'Assign'))),
       h('button', { type: 'button', class: 'linkbtn', disabled: Boolean(can.note), on: { click: () => act('note') } }, 'Add the note without changing status'));
+    const blocked = blockedReasons(can, { start_review: 'Start review', escalate: 'Escalate', confirm: 'Confirm', propose_clear: 'Clear', approve_clear: 'Approve clearance', reject_clear: 'Reject clearance' }).filter((b) => alert.pending || !['approve_clear', 'reject_clear'].includes(b.action));
+    if (blocked.length) actions.append(h('ul', { class: 'blocked', id: 'case-blocked', 'aria-label': 'Actions not available now' }, blocked.map((b) => h('li', {}, h('strong', { text: `${b.label}: ` }), b.reason))));
     if (fourEyes) actions.append(why('Four-eyes: clearing needs a second person. You propose, a different approver or admin approves.'));
     if (alert.pending) {
       actions.append(h('div', { class: 'pending', role: 'group', 'aria-label': 'Clearance awaiting approval' },

@@ -304,3 +304,13 @@ dialog[open] ~ .toast, dialog[open] .toast { z-index: 70; }
   .rangebar .seg { width: 100%; }
   .rangebar .seg .seg__btn { flex: 1; min-width: 0; padding-inline: 4px; }
 }
+
+.nextstep { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-left-width: 3px; border-radius: var(--radius); background: var(--sunken); color: var(--ink); font-size: 13px; }
+.nextstep--info { border-left-color: var(--accent, #0e7c7b); }
+.nextstep--wait { border-left-color: var(--warn-line); background: var(--warn-bg); }
+.nextstep--done { border-left-color: var(--line-strong, var(--line)); }
+.nextstep .linkbtn { margin-left: 4px; }
+.blocked { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--faint); font-size: 12px; }
+.blocked strong { color: var(--ink); font-weight: 600; }
+.keyhint { color: var(--faint); font-size: 12px; margin-left: 10px; }
+kbd { font: 11px/1 var(--mono, ui-monospace, Menlo, monospace); padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--surface, #fff); color: var(--ink); }
