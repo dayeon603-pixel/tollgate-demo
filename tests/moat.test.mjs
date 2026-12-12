@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createWorkspace } from '../js/ws/session.js';
 import { WorkspaceError, PERMISSIONS } from '../js/ws/engine.js';
@@ -163,8 +162,9 @@ test('seeded network history has every refusal reason and a verifying ledger', a
 
 // ---- real data -----------------------------------------------------------------------------
 
-const YC = `${homedir()}/ventures/tollgate-yc`;
-const NET = `${homedir()}/ventures/tollgate-network`;
+// The source repositories are found through two environment variables; with either unset the comparison is skipped.
+const YC = process.env.TOLLGATE_PRODUCT_REPO ?? '';
+const NET = process.env.TOLLGATE_NETWORK_REPO ?? '';
 const archive = JSON.parse(readFileSync(new URL('../data/archive.json', import.meta.url), 'utf8'));
 const sha = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
@@ -177,7 +177,7 @@ test('archive data carries the source hashes and the anchored counts', () => {
   assert.ok(timelineMarks(archive).length > 30);
 });
 
-test('archive data matches the source files when they are on this machine', { skip: !existsSync(YC) || !existsSync(NET) }, () => {
+test('archive data matches the source files when they are on this machine', { skip: !YC || !NET || !existsSync(YC) || !existsSync(NET) }, () => {
   for (const ref of [archive.snapshot.source, archive.mirror.source, archive.mirror.provenance, archive.live_proof.source, archive.live_proof.summary, ...archive.postings.flatMap((p) => [p.anchor.ots, p.anchor.tsr])]) {
     assert.equal(sha(`${YC}/${ref.path}`), ref.sha256, ref.path);
   }

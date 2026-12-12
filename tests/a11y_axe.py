@@ -3,7 +3,7 @@
     python3 tests/a11y_axe.py <served-url>/ [--browser chromium|webkit|firefox] [--json out.json]
 
 axe-core is NOT part of this repository or the published site. Install it anywhere outside the tree:
-    mkdir -p ~/.cache/tollgate-axe && cd ~/.cache/tollgate-axe && npm install axe-core@4 --save-exact
+    mkdir -p "$HOME/.cache/tollgate-axe" && cd "$HOME/.cache/tollgate-axe" && npm install axe-core@4 --save-exact
 or point TOLLGATE_AXE at an axe.min.js. The script is injected through a context that bypasses the page's
 CSP, only for this audit; the pages themselves are unchanged.
 

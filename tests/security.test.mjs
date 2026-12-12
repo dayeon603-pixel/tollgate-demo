@@ -1,4 +1,4 @@
-// Security regression tests for the static demo (checklist ~/.claude/checklists/WEB_SECURITY.md, audit 2026-11-24).
+// Security regression tests for the static demo (web security checklist, audit 2026-11-24).
 // A1 (no HTML sinks, escaped generated HTML, guarded hrefs), A4 (demo credentials labelled demo-only),
 // A13 (no .env, keys or source maps in the published tree), F (CSP on every page, rel on new-tab links),
 // L (security.txt published). Run: node --test tests/
@@ -189,13 +189,71 @@ test('L: security.txt is published with a contact and an expiry in the future, w
   assert.ok(tracked.includes('.well-known/security.txt'));
 });
 
-test('Public framing: nothing published or tested names the parent company, its engine, or a local path', async () => {
-  // The words are assembled so that this file does not contain them itself.
-  const banned = new RegExp(['arbi', 'ter'].join('') + '|' + ['sig', 'net'].join('') + '|' + ['/Us', 'ers/'].join(''), 'i');
-  const textFiles = tracked.filter((f) => /\.(html|css|js|json|txt|md|svg|mjs|py|yml|yaml)$/.test(f));
+/** Decodes the HTML entities a name could hide behind, so that a spelled-out entity form is still caught. */
+const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', sol: '/', bsol: '\\', tilde: '~', period: '.', shy: '' };
+export function decodeEntities(text) {
+  return text
+    .replace(/&#x([0-9a-f]{1,6});?/gi, (m, hex) => { const n = parseInt(hex, 16); return n <= 0x10ffff ? String.fromCodePoint(n) : m; })
+    .replace(/&#([0-9]{1,7});?/g, (m, dec) => { const n = Number(dec); return n <= 0x10ffff ? String.fromCodePoint(n) : m; })
+    .replace(/&([a-z]+);/gi, (m, name) => NAMED_ENTITIES[name.toLowerCase()] ?? m);
+}
+
+/** The forms one text is matched in: as written, and with markup, entities, width variants and invisible characters removed. */
+export function framingForms(text) {
+  const stripped = decodeEntities(text.replace(/<[^>]*>/g, '')).normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '');
+  return [text, stripped];
+}
+
+// The banned words and path shapes are assembled from pieces so that this file does not contain them itself.
+const j = (...parts) => parts.join('');
+const BANNED_NAMES = new RegExp(`${j('arbi', 'ter')}|${j('sig', 'net')}`, 'i');
+const BANNED_PATHS = [
+  ['home folder path', new RegExp(j('/Us', 'ers/'), 'i')],
+  ['JSON-escaped home folder path', new RegExp(j('\\\\/Us', 'ers\\\\/'), 'i')],
+  ['Windows home folder path', new RegExp(j('[A-Za-z]:\\\\+Us', 'ers\\\\'), 'i')],
+  ['URL-encoded home folder path', new RegExp(j('%2FUs', 'ers%2F'), 'i')],
+  ['tilde path', new RegExp(j('(^|[^A-Za-z0-9_.$])', '~', '/'))],
+  ['Linux home folder path', new RegExp(j('/ho', 'me/'))],
+  ['local projects folder', new RegExp(j('vent', 'ures/'), 'i')],
+  ['assistant settings folder', new RegExp(j('\\.cla', 'ude/'), 'i')],
+];
+
+/** Every reason `text` breaks the public framing rule, as short labels. Names are matched in every form, paths as written and normalised. */
+export function framingHits(text, { binary = false } = {}) {
+  const found = new Set();
+  for (const form of framingForms(text)) {
+    if (BANNED_NAMES.test(form)) found.add('parent company or engine name');
+    // In compressed image or font bytes a tilde before a slash is noise, so that one shape is skipped for binaries.
+    for (const [label, re] of BANNED_PATHS) if (!(binary && label === 'tilde path') && re.test(form)) found.add(label);
+  }
+  return [...found];
+}
+
+/** Runs of printable ASCII in a binary file: where an image or font keeps its metadata text. */
+const printableRuns = (buffer) => buffer.toString('latin1').match(/[\x20-\x7e]{4,}/g) ?? [];
+const looksBinary = (buffer) => buffer.subarray(0, 8000).includes(0);
+
+test('Public framing: the matcher catches each banned shape, plain or disguised, and passes ordinary text', () => {
+  const name = j('Arbi', 'ter');
+  const disguised = [
+    name, name.toUpperCase(), `<b>${name.slice(0, 3)}</b>${name.slice(3)}`, `${name.slice(0, 2)}&#98;${name.slice(3)}`, `${name.slice(0, 2)}&#x62;${name.slice(3)}`,
+    `${name.slice(0, 4)}\u200b${name.slice(4)}`, name.replace('A', '\uff21'), j('Sig', 'net'), j('/Us', 'ers/x'), j('\\/Us', 'ers\\/x'), j('C:\\Us', 'ers\\x'), j('C:\\\\Us', 'ers\\\\x'),
+    j('%2FUs', 'ers%2Fx'), j('cd ', '~', '/code'), j('/ho', 'me/x'), j('x/vent', 'ures/y'), j('.cla', 'ude/x'), j('&#47;Us', 'ers&#47;x'),
+  ];
+  for (const text of disguised) assert.ok(framingHits(text).length > 0, `not caught: ${JSON.stringify(text)}`);
+  for (const text of ['Tollgate signs a receipt.', 'https://example.org/a~/b is not here', 'href="./#product"', '$HOME/.cache', 'a homemade list', 'x~y']) {
+    assert.deepEqual(framingHits(text.replace('a~/b', 'a/b')), [], text);
+  }
+});
+
+test('Public framing: no tracked file, by name or content, names the parent company, its engine, or a local path', async () => {
   const hits = [];
-  for (const f of textFiles) {
-    if (banned.test(await read(f))) hits.push(f);
+  for (const f of tracked) {
+    for (const why of framingHits(f)) hits.push(`${f} (file name): ${why}`);
+    const buffer = await readFile(new URL(`../${f}`, import.meta.url));
+    const binary = looksBinary(buffer);
+    const text = binary ? printableRuns(buffer).join('\n') : buffer.toString('utf8');
+    for (const why of framingHits(text, { binary })) hits.push(`${f}: ${why}`);
   }
   assert.deepEqual(hits, []);
 });

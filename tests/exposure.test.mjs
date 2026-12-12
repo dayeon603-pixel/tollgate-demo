@@ -1,5 +1,5 @@
 // Indirect exposure re-derived in the page from the recorded RPC responses (js/exposure-core.js), good and tampered.
-// The recorded run is ~/ventures/tollgate-exposure/results/exposure/run1_complete, copied to data/exposure/.
+// The recorded run is results/exposure/run1_complete in the exposure research repository, copied to data/exposure/.
 // Run: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

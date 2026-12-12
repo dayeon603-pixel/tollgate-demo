@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds data/archive.json from the Tollgate research repos (read only).
 
-Usage: python3 scripts/build_moat_data.py [--yc DIR] [--network DIR] [--out DIR]
+Usage: python3 scripts/build_moat_data.py --yc DIR --network DIR [--out DIR]
+(or set TOLLGATE_PRODUCT_REPO and TOLLGATE_NETWORK_REPO; there is no default location)
 
 Every record keeps the repo-relative path of the file it came from and the SHA-256 of that file, so
 tests/moat_data.test.mjs can re-check the bundled JSON against the sources whenever they are on the
@@ -10,6 +11,7 @@ machine. Percentages are copied as the report prints them, never recomputed or r
 from __future__ import annotations
 
 import argparse
+import os
 import gzip
 import hashlib
 import json
@@ -19,8 +21,8 @@ from pathlib import Path
 
 log = logging.getLogger("build-moat-data")
 
-DEFAULT_YC = Path("~/ventures/tollgate-yc")
-DEFAULT_NETWORK = Path("~/ventures/tollgate-network")
+ENV_PRODUCT = "TOLLGATE_PRODUCT_REPO"
+ENV_NETWORK = "TOLLGATE_NETWORK_REPO"
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "data"
 
 LIVE = "results/live_proof"
@@ -29,6 +31,12 @@ SEAL = "results/shared_receipts/real_seal"
 PRIMARY = "data/ofac_primary"
 MIRROR = "designation_receipts.provenance.json"
 FETCH_PATTERN = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) publish (\d{2}/\d{2}/\d{4})")
+
+
+def _env_path(name: str) -> Path | None:
+    """Returns the directory named by environment variable `name`, or None when it is unset or empty."""
+    value = os.environ.get(name, "").strip()
+    return Path(value) if value else None
 
 
 def sha256_file(path: Path) -> str:
@@ -140,8 +148,8 @@ def build_archive(yc: Path, network: Path) -> dict:
 def main() -> int:
     """Writes the file and logs what was read."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--yc", type=Path, default=DEFAULT_YC)
-    parser.add_argument("--network", type=Path, default=DEFAULT_NETWORK)
+    parser.add_argument("--yc", type=Path, default=_env_path(ENV_PRODUCT), required=_env_path(ENV_PRODUCT) is None)
+    parser.add_argument("--network", type=Path, default=_env_path(ENV_NETWORK), required=_env_path(ENV_NETWORK) is None)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     yc, network = args.yc.expanduser(), args.network.expanduser()
