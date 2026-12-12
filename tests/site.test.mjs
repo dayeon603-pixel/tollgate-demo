@@ -7,6 +7,8 @@ import { SCENARIOS, failureLines } from '../js/examiner-ui.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (name) => readFile(new URL(name, ROOT), 'utf8');
+// Built from pieces so this file does not itself contain the banned words (the name ban test reads every tracked file).
+const BANNED = new RegExp(['insur', 'ance|sig', 'net'].join(''), 'i');
 const pages = (await readdir(ROOT)).filter((f) => f.endsWith('.html') && f !== 'app.html');
 
 test('every public page has the shared header, footer and menu script', async () => {
@@ -31,7 +33,7 @@ test('the product page carries the confirmed framing', async () => {
 test('banned words and names stay out of the public pages', async () => {
   for (const page of pages) {
     const html = await read(page);
-    assert.doesNotMatch(html, /insurance|signet/i, page);
+    assert.doesNotMatch(html, BANNED, page);
     assert.doesNotMatch(html, /[–—]/, `${page} has an em or en dash`);
   }
   for (const f of ['js/examiner-ui.js', 'js/menu.js', 'js/site.js']) assert.doesNotMatch(await read(f), /[–—]/, f);
@@ -78,4 +80,15 @@ test('every examiner scenario makes the verifier fail, and names why', async (t)
     assert.equal(outcome.kind, 'fail', scenario.id);
     assert.ok(failureLines(outcome).length > 0, scenario.id);
   }
+});
+
+test('every public page reaches the tour and the check page in one click; the tour links to the vision', async () => {
+  for (const page of pages) {
+    const html = await read(page);
+    assert.match(html, /href="tour\.html"/, page);
+    assert.match(html, /href="check\.html"/, page);
+  }
+  assert.match(await read('tour.html'), /href="index\.html#goes"/);
+  assert.match(await read('index.html'), /id="goes"/);
+  assert.match(await read('features.html'), /Agent-payment integration is planned and not built/);
 });

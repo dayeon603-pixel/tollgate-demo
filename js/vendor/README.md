@@ -28,14 +28,14 @@ It is loaded by `app.html` with a plain `<script defer>` before the app module, 
 <!-- layers:begin -->
 ## Tollgate verifier core and its crypto (generated, do not edit)
 
-Exported from the Tollgate repository (`scripts/export_to_demo.py`, commit `fe168fb`) so that this site
+Exported from the Tollgate repository (`scripts/export_to_demo.py`, commit `e7a212b`) so that this site
 and `verify.html` run the same checks as the `tollgate-verify` command line. Used by
 `js/layers-ui.js` and, for the Tron trace, by `js/exposure-ui.js` (loaded when that trace is first chosen). Both files are ES modules and make no network call.
 
 | File | SHA-256 | What it is |
 |---|---|---|
 | `tollgate-noble.js` | `40a6b00c2f98ef7b8f7bed69b4f5d2a4e2610643255cdf2810e535f29f96a0dc` | Ed25519 verify, ML-DSA-65 verify and SHA-256 from `@noble/curves` 2.4.0, `@noble/post-quantum` 0.7.1 and `@noble/hashes` 2.4.0 (MIT, Paul Miller), bundled by esbuild 0.28.2; sets `globalThis.__tollgateNoble` |
-| `tollgate-verify-core.js` | `86f97193d1b2cc8668cd8456ae638f0b4015e0afb28dd78ad992c09a867b5288` | the verifier: admission, canonical JSON, every check, the exposure re-derivation on Ethereum and Tron, the report; exports `run`, `checkReceiptParams` and `rederive` |
+| `tollgate-verify-core.js` | `199f285d4b3bc208c6112c0cff3c1bd846efc9cfcc0756b5133d2dd5a91b31b8` | the verifier: admission, canonical JSON, every check, the exposure re-derivation on Ethereum and Tron, the report; exports `run`, `checkReceiptParams` and `rederive` |
 
 The package versions, their npm integrity hashes and the build steps are in `web/vendor/README.md` of the
 Tollgate repository. The post-quantum code is not written here or there: ML-DSA-65 is the audited library's.

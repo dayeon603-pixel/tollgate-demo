@@ -118,7 +118,7 @@ async function init() {
     card.dataset.state = blocked ? 'block' : 'allow';
     $('ck-chip').className = `chip ${blocked ? 'chip--block' : 'chip--allow'}`;
     $('ck-chip').textContent = blocked ? 'BLOCK' : 'ALLOW';
-    $('ck-verdict').textContent = blocked ? 'Listed: block' : 'Not on the list';
+    $('ck-verdict').textContent = blocked ? 'BLOCK: on the list' : 'ALLOW: not on the list';
     $('ck-rid').textContent = receipt ? `${receipt.receipt_id}, sequence ${receipt.seq}` : 'not signed';
     $('ck-f-address').textContent = result.address;
     $('ck-f-type').textContent = result.label;

@@ -878,9 +878,32 @@ function buildChallengeMessage(f){
 // ---- signed human approval stored in a receipt (tollgate_verify.approval_check) ------------------
 const APPROVAL_KEYS = ["approval_id", "action_id", "action_digest", "approver_id", "choice", "approved_at", "expires_at", "note", "signature"];
 const MAX_APPROVAL_LIFETIME_S = 3600;
-function checkApproval(approval, actionId, digest, authorizerId, decidedEpoch, registry){
+const APPROVAL_WINDOW_SLACK_S = 15, MICROS = 1000000, CITE_PREFIX = "human_approved:";
+const APPROVAL_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}:\d{2})?$/;
+// Microseconds since the epoch. A time with no zone is read as UTC only when zoneOptional (a receipt's own
+// time, as validateBundle dumps it); an approval's times must name their zone.
+function approvalMicros(text, zoneOptional){
+  const m = APPROVAL_TIME.exec(text);
+  if (!m || (m[8] === undefined && !zoneOptional)) throw new Error("not a time");
+  const [Y, Mo, D, h, mi, s] = m.slice(1, 7).map(Number);
+  const probe = new Date(Date.UTC(Y, Mo - 1, D, h, mi, s));
+  if (probe.getUTCFullYear() !== Y || probe.getUTCMonth() !== Mo - 1 || probe.getUTCDate() !== D || h > 23 || mi > 59 || s > 59) throw new Error("not a real time");
+  let offset = 0;
+  if (m[8] !== undefined && m[8] !== "Z"){
+    const zh = +m[8].slice(1, 3), zm = +m[8].slice(4, 6);
+    if (zh > 23 || zm > 59) throw new Error("not a real offset");
+    offset = (zh * 3600 + zm * 60) * (m[8][0] === "+" ? 1 : -1);
+  }
+  return (Date.UTC(Y, Mo - 1, D, h, mi, s) / 1000 - offset) * MICROS + Number((m[7] || "").padEnd(6, "0"));
+}
+function checkApproval(approval, actionId, digest, authorizerId, decidedMicros, allowed, reasons, seenIds, registry){
   const fail = detail => [false, "fail", detail];
-  if (approval === null || typeof approval !== "object" || Array.isArray(approval)) return fail("approval is not an object");
+  const cites = reasons.some(r => r.startsWith(CITE_PREFIX));
+  if (approval === undefined || approval === null){
+    if (cites) return fail("the signed verdict cites a human approval but none is stored");
+    return [true, "none", "no approval in this receipt"];
+  }
+  if (typeof approval !== "object" || Array.isArray(approval)) return fail("approval is not an object");
   const keys = Object.keys(approval);
   if (keys.length !== APPROVAL_KEYS.length || !APPROVAL_KEYS.every(k => keys.includes(k))) return fail("approval has missing or unexpected fields");
   if (Object.values(approval).some(v => typeof v !== "string")) return fail("approval fields must all be text");
@@ -896,9 +919,14 @@ function checkApproval(approval, actionId, digest, authorizerId, decidedEpoch, r
   if (approver === authorizerId) return fail("the approver is the receipt's own authorizer, not a second party");
   if (approval.choice !== "APPROVE") return fail("approval choice is not APPROVE");
   let approved, expires;
-  try { approved = parseProofTime(approval.approved_at) / 1000; expires = parseProofTime(approval.expires_at) / 1000; } catch (e){ return fail("approval times must be YYYY-MM-DDTHH:MM:SSZ"); }
-  if (!(expires - approved > 0 && expires - approved <= MAX_APPROVAL_LIFETIME_S)) return fail(`approval lifetime is not between 1 and ${MAX_APPROVAL_LIFETIME_S} seconds`);
-  if (!(approved <= decidedEpoch && decidedEpoch <= expires)) return fail("the approval was not in force when the verdict was signed");
+  try { approved = approvalMicros(approval.approved_at, false); expires = approvalMicros(approval.expires_at, false); } catch (e){ return fail("approval times must be YYYY-MM-DDTHH:MM:SS[.ffffff] followed by Z or +HH:MM"); }
+  if (!(expires - approved > 0 && expires - approved <= MAX_APPROVAL_LIFETIME_S * MICROS)) return fail(`approval lifetime is not between 1 and ${MAX_APPROVAL_LIFETIME_S} seconds`);
+  const slack = APPROVAL_WINDOW_SLACK_S * MICROS;
+  if (!(approved - slack <= decidedMicros && decidedMicros <= expires + slack)) return fail(`the approval was not in force when the verdict was signed (window allows ${APPROVAL_WINDOW_SLACK_S} s of clock difference)`);
+  if (!allowed) return fail("an approval is stored on a verdict that is not an ALLOW");
+  if (!reasons.some(r => r.includes(`approval=${approval.approval_id}`))) return fail("the signed verdict does not cite this approval");
+  if (seenIds.has(approval.approval_id)) return fail("this approval id was already used on an earlier receipt");
+  seenIds.add(approval.approval_id);
   if (registry === null) return [true, "unchecked", `not checked: approver ${approver.slice(0, 16)}… signed this action, but no approver registry was supplied to say who may approve`];
   if (!registry.approvers.includes(approver)) return fail("the approver is not in the registry");
   return [true, "pass", `approved by registry approver ${approver.slice(0, 16)}…, bound to this action`];
@@ -2145,7 +2173,7 @@ function verifyBundleChecks(bundle, ctx){
     [rulebookOk, rulebookDetail] = checkRulebookMatchesBundle(bundle, compiled);
     if (rulebookOk) replayWith = compiled;
   }
-  const checks = [], hashes = [];
+  const checks = [], hashes = [], approvalSeen = new Set();
   let prev = GENESIS;
   const earlier = new Map();
   for (const r of bundle.receipts){
@@ -2156,8 +2184,7 @@ function verifyBundleChecks(bundle, ctx){
     else if (replayWith && r.action.type === CASE_TYPE) replayDetail = REPLAY_NOT_CASE;
     else if (replayWith) [replayOk, replayDetail] = verifyReplay(r, replayWith);
     const wallet = checkWalletProof(r.action.params);
-    let approvalOk = true, approvalState = "none", approvalDetail = "no approval in this receipt";
-    if (r.approval !== undefined && r.approval !== null) [approvalOk, approvalState, approvalDetail] = checkApproval(r.approval, r.action.action_id, actionDigest(r.action), r.verdict.authorizer_id, caseEpochOfReceiptTime(r.verdict.decided_at), ctx.approvers);
+    const [approvalOk, approvalState, approvalDetail] = checkApproval(r.approval, r.action.action_id, actionDigest(r.action), r.verdict.authorizer_id, approvalMicros(r.verdict.decided_at, true), r.verdict.decision === "ALLOW", r.verdict.reasons || [], approvalSeen, ctx.approvers);
     const [pqOk, pqState, pqDetail] = checkPq(r.action.params, base.computed, r.verdict.signature, ctx.pqSignatures, r.verdict.authorizer_id, ctx.pqKeys, ctx.requireHybrid);
     let clearanceOk = true, clearanceState = "none", clearanceDetail = "not a clearance receipt";
     if (r.action.type === CLEARANCE_TYPE){
@@ -2264,7 +2291,7 @@ function signerLines(bundle, signers){
   const keys = new Set(signers);
   const bad = bundle.receipts.filter(r => !keys.has(r.verdict.authorizer_id))
     .map(r => [false, `signer ${r.receipt_id} (seq ${r.seq}): authorizer_id ${r.verdict.authorizer_id.slice(0, 16)}… is not a pinned issuer key`]);
-  return bad.length ? bad : [[true, `signer: all ${bundle.receipts.length} receipt(s) signed by a pinned issuer key`]];
+  return bad.length ? bad : [[true, `signer: all ${bundle.receipts.length} receipt(s) signed by a pinned issuer key (this says who signed, not that the chain is the issuer's newest: a chain a retired pinned key kept signing would also pass)`]];
 }
 
 // run(inputs): the verification a person gets from `tollgate-verify`, from the texts of the files.

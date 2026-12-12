@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <title>Exposure and wallet proof · Tollgate</title>
-  <meta name="description" content="Two recorded or live demos that run in your browser: re-derive an indirect exposure path from recorded Ethereum logs, and prove ownership of a wallet with a signed message.">
+  <title>Features · Tollgate</title>
+  <meta name="description" content="Two demos around the signed receipt, run in your browser: re-derive an indirect exposure path from recorded Ethereum logs, and prove ownership of a wallet with a signed message.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/site.css">
@@ -48,6 +48,7 @@
     <section class="fx tg-night" id="exposure" aria-labelledby="fx-title">
       <div class="tg-wrap fx__grid">
         <div class="fx__intro">
+          <p class="tg-eyebrow">Features: two checks beside the signed receipt</p>
           <h1 id="fx-title">Indirect exposure, re-derived here.</h1>
           <p class="tg-lead">Did funds reach this address from a sanctioned one? This page replays one recorded trace from its raw chain logs, in your browser, and checks the result against the signed receipt.</p>
           <div class="fx__samples" role="group" aria-label="Recorded trace">
@@ -151,6 +152,15 @@
           </dl>
           <p class="fx__small wp__fineprint">A pass means whoever holds the key of that address signed that text. It does not say who that person is, and it does not cover smart-contract wallets.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- Where this goes -->
+    <section class="tg-goes tg-night" id="goes" aria-labelledby="fg-title">
+      <div class="tg-wrap">
+        <h2 id="fg-title">Where this goes.</h2>
+        <p class="tg-lead">Tollgate&rsquo;s core is a signed receipt for every sanctions check, before the money moves: each one says <strong>ALLOW</strong>, <strong>HOLD</strong> or <strong>BLOCK</strong> and names the list it used. Both demos above feed that same record. Payments started by software and AI agents need the same checkpoint. Agent-payment integration is planned and not built.</p>
+        <p class="tg-cta"><a class="tg-pill" href="tour.html">Take the two-minute tour</a> <a class="tg-link" href="index.html#goes">Read the vision</a></p>
       </div>
     </section>
   </main>

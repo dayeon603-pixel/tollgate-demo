@@ -77,7 +77,7 @@ def main(base: str, shots: Path) -> int:
         # Listed example, one click.
         page.locator(".ck__ex[data-listed='true']").first.click()
         page.wait_for_function("() => document.getElementById('ck-card').dataset.state === 'block'")
-        expect(page.inner_text("#ck-verdict") == "Listed: block", "listed example: verdict is 'Listed: block'")
+        expect(page.inner_text("#ck-verdict") == "BLOCK: on the list", "listed example: verdict is 'BLOCK: on the list'")
         expect(page.inner_text("#ck-f-program") not in ("-", "None"), "listed example: program is shown")
         expect(page.locator("#ck-demo").is_visible() and "authorizes nothing" in page.inner_text("#ck-demo"), "receipt is labelled as the demo key")
         expect(page_height(page) == h0 and abs(card_top(page) - top0) < 1, "no layout shift when the first result arrives")
@@ -89,7 +89,7 @@ def main(base: str, shots: Path) -> int:
         # Clean address by Enter, then a second receipt chained to the first.
         submit(page, CLEAN)
         page.wait_for_function("() => document.getElementById('ck-card').dataset.state === 'allow'")
-        expect(page.inner_text("#ck-verdict") == "Not on the list", "clean address: 'Not on the list'")
+        expect(page.inner_text("#ck-verdict") == "ALLOW: not on the list", "clean address: 'ALLOW: not on the list'")
         expect(page.inner_text("#ck-rid").startswith("rcpt:u2"), "second check is receipt u2")
         expect(page.locator("#ck-chain li").count() == 2, "chain strip shows two receipts")
         page.click("#ck-verify")

@@ -103,7 +103,7 @@ export async function initWallet() {
     $('wp-f-hash').title = `0x${outcome.digest}`;
     $('wp-f-recovered').textContent = outcome.recovered ? checksumAddress(outcome.recovered) : 'none';
     const screen = outcome.screening;
-    $('wp-f-screen').textContent = !screen ? 'Not screened' : !screen.ok ? screen.error : screen.outcome === 'BLOCK' ? `Listed: ${screen.matches[0].name}` : 'Not on the list';
+    $('wp-f-screen').textContent = !screen ? 'Not screened' : !screen.ok ? screen.error : screen.outcome === 'BLOCK' ? `BLOCK: listed as ${screen.matches[0].name}` : 'ALLOW: not on the list';
     $('wp-f-signer').textContent = signer;
     setMsg(outcome.verified ? 'ok' : 'error', outcome.verified
       ? 'The signature recovers to the address in the challenge, inside its lifetime. Nothing was sent anywhere.'

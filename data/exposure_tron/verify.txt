@@ -6,6 +6,6 @@ rulebook: none supplied
   [PASS] exposure rcpt:tron-exposure-0 lists: the list entries hash to the signed commitments
   [PASS] exposure rcpt:tron-exposure-0 logs: 7 recorded response(s) hash, answer their queries and cover their ranges
   [PASS] exposure rcpt:tron-exposure-0 result: re-derived: exposed, 1 path(s), truncated=True
-  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key
+  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key (this says who signed, not that the chain is the issuer's newest: a chain a retired pinned key kept signing would also pass)
 checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); signer: 1 pinned issuer key(s); exposure: re-derived from evidence
 overall: PASS (1/1 receipts verified)

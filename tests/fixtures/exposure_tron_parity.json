@@ -10,7 +10,7 @@
    "  [PASS] exposure rcpt:tron-exposure-0 lists: the list entries hash to the signed commitments",
    "  [PASS] exposure rcpt:tron-exposure-0 logs: 7 recorded response(s) hash, answer their queries and cover their ranges",
    "  [PASS] exposure rcpt:tron-exposure-0 result: re-derived: exposed, 1 path(s), truncated=True",
-   "  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key",
+   "  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key (this says who signed, not that the chain is the issuer's newest: a chain a retired pinned key kept signing would also pass)",
    "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); signer: 1 pinned issuer key(s); exposure: re-derived from evidence",
    "overall: PASS (1/1 receipts verified)"
   ]
@@ -26,7 +26,7 @@
    "  [PASS] exposure rcpt:tron-exposure-0 lists: the list entries hash to the signed commitments",
    "  [FAIL] exposure rcpt:tron-exposure-0 logs: response 2: the body does not match its sha256",
    "  [FAIL] exposure rcpt:tron-exposure-0 result: /paths has 1 items, re-derived 0",
-   "  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key",
+   "  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key (this says who signed, not that the chain is the issuer's newest: a chain a retired pinned key kept signing would also pass)",
    "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); signer: 1 pinned issuer key(s); exposure: re-derived from evidence",
    "overall: FAIL (1/1 receipts verified)"
   ]
@@ -38,7 +38,7 @@
    "rulebook: none supplied",
    "  [PASS] rcpt:tron-exposure-0 (seq 0)",
    "  [not checked] exposure rcpt:tron-exposure-0: not re-derived, no --exposure evidence was given. The signature, hash and chain checks above still apply",
-   "  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key",
+   "  [PASS] signer: all 1 receipt(s) signed by a pinned issuer key (this says who signed, not that the chain is the issuer's newest: a chain a retired pinned key kept signing would also pass)",
    "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); signer: 1 pinned issuer key(s); exposure: NOT re-derived",
    "overall: PASS with 1 unchecked (1/1 receipts verified)"
   ]

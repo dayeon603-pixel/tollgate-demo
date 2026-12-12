@@ -158,7 +158,7 @@ def wallet(page: Page, shots: Path) -> None:
     page.wait_for_function("() => document.getElementById('wp-card').dataset.state === 'pass'")
     expect(page.inner_text("#wp-verdict") == "Ownership verified", "wallet: test key signature verifies")
     expect(passes(page, "wp-checks") == 5, "wallet: five checks pass")
-    expect(page.inner_text("#wp-f-screen") == "Not on the list", "wallet: recovered address screens as not listed")
+    expect(page.inner_text("#wp-f-screen") == "ALLOW: not on the list", "wallet: recovered address screens as not listed")
     expect(page.inner_text("#wp-f-recovered") == "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", "wallet: recovered address shown in EIP-55 form")
     page.screenshot(path=str(shots / "wallet_verified_desktop.png"), full_page=False)
     page.click("#wp-edit")
