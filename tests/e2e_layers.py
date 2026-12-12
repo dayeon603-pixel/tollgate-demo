@@ -98,6 +98,7 @@ def main(base: str, shots: Path) -> int:
         banner = page.inner_text("#ly-result")
         unchecked = int(re.search(r"PASS with (\d+) unchecked", banner).group(1))
         expect(unchecked >= 1 and page.locator("#ly-out .plain .chip--warn").count() == unchecked, f"own files without pins: each of the {unchecked} unchecked lines is shown as a warning, not a pass")
+        page.fill("#ly-signer", json.loads((SAMPLE / "bundle.json").read_text(encoding="utf-8"))["receipts"][0]["verdict"]["authorizer_id"])
         page.fill("#ly-logkey", pins["log_key"])
         page.fill("#ly-logpq", pins["log_pq_key"])
         page.check("#ly-hybrid")

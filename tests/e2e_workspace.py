@@ -13,6 +13,7 @@ at phone width, or a wrong result.
 """
 from __future__ import annotations
 
+import os
 import json
 import logging
 import sys
@@ -22,6 +23,7 @@ from urllib.parse import urljoin, urlparse
 import rpc_fixture
 from playwright.sync_api import Page, sync_playwright
 
+WEBKIT_SELECT_CSP = "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
 log = logging.getLogger("e2e-ws")
 ROUTES = ["dashboard", "alerts", "screening", "monitoring", "lists", "explorer", "evidence", "policy", "activity", "integrations", "api"]
 DESKTOP = {"width": 1280, "height": 800}
@@ -112,7 +114,7 @@ def main(base: str, shots: Path) -> int:
     foreign: list[str] = []
     app = urljoin(base, "app.html")
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = getattr(pw, os.environ.get("E2E_BROWSER", "chromium")).launch()
         rpc_fixture.patch(browser)
         ctx = browser.new_context(viewport=DESKTOP, accept_downloads=True, reduced_motion=MOTION)
         page = ctx.new_page()
@@ -211,7 +213,8 @@ def main(base: str, shots: Path) -> int:
         ready(page, "lists")
         before = page.locator("#ws-nav-alerts").text_content()
         page.click("button:has-text('Apply update and re-screen')")
-        page.wait_for_selector("#ls-lookbacks")
+        # the history is already on the page before the click, so wait for the new run itself
+        page.wait_for_function("() => document.getElementById('ls-lookbacks')?.innerText.includes('LB-003')", timeout=10000)
         expect("LB-003" in page.inner_text("#ls-lookbacks"), "lists: lookback run recorded")
         expect(int(page.locator("#ws-nav-alerts").text_content()) > int(before), "lists: new alerts raised by lookback")
         page.screenshot(path=str(shots / "lists_after_update.png"), full_page=True)
@@ -338,6 +341,10 @@ def main(base: str, shots: Path) -> int:
             ctx.close()
         browser.close()
 
+    # WebKit only: a native <select> trips style-src 'self' (its own UA styling), and a fetch still in flight when
+    # a page is torn down is reported as "access control checks". Neither is the site failing; both are named here
+    # so that any other console error still fails the run.
+    errors = [e for e in errors if not (e.startswith(WEBKIT_SELECT_CSP) or (e.endswith("due to access control checks.") and "/data/" in e))]
     expect(not errors, f"no console errors ({errors[:3]})")
     expect(not foreign, f"only own-origin requests ({foreign[:3]})")
     log.info("%d failure(s)", len(failures))

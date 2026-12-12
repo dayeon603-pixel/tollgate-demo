@@ -19,6 +19,7 @@
       "  [PASS] rcpt:clear:rcpt:p3 (seq 5)",
       "        hybrid signature (Ed25519 + ML-DSA-65) verified, key pinned",
       "        clearance: 2 distinct registry approvers CLEARED the hold",
+      "  [PASS] signer: all 6 receipt(s) signed by a pinned issuer key",
       "  [PASS] transparency head: signed tree head verifies, hybrid (Ed25519 + ML-DSA-65), pinned key, ML-DSA key pinned",
       "  [PASS] transparency witnesses: 3 of 3 policy witnesses cosigned, 2 required",
       "  [PASS] transparency inclusion rcpt:p1: included at index 0 of 6",
@@ -31,7 +32,7 @@
       "  [PASS] transparency consistency: size 3 is a prefix of size 6",
       "  [PASS] vault rcpt:w1 (seq 3): the vault ciphertext is the one the receipt committed to",
       "  [PASS] vault rcpt:w2 (seq 4): the vault ciphertext is the one the receipt committed to",
-      "checked: integrity and replay: signature, hash, chain, action-binding, re-derived verdict; 1 hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead); hybrid ML-DSA-65: 6 receipt(s) under a pinned key, 0 under an unpinned self-declared key, hybrid required; hold clearance: 1 checked against the registry; wallet proofs re-verified offline; transparency: head pinned, witnesses checked, earlier head checked, inclusion and bundle length against the head; PII vault records checked against signed commitments",
+      "checked: integrity and replay: signature, hash, chain, action-binding, re-derived verdict; 1 hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead); signer: 1 pinned issuer key(s); hybrid ML-DSA-65: 6 receipt(s) under a pinned key, 0 under an unpinned self-declared key, hybrid required; hold clearance: 1 checked against the registry; wallet proofs re-verified offline; transparency: head pinned, witnesses checked, earlier head checked, inclusion and bundle length against the head; PII vault records checked against signed commitments",
       "overall: PASS (6/6 receipts verified)"
     ]
   },
@@ -55,6 +56,7 @@
       "  [PASS, 1 unchecked] rcpt:clear:rcpt:p3 (seq 5)",
       "        hybrid: [not checked] ML-DSA-65 signature verifies against the key the receipt declares for itself, which is not pinned: not checked against a key you hold",
       "        clearance: 2 distinct registry approvers CLEARED the hold",
+      "  [not checked] signer: no --signer pin, so the issuer's identity is not checked. Each signature was verified against the key its own receipt names, and a bundle signed with a forger's own key would pass without a pin from another channel",
       "  [not checked] transparency head: not checked against a key you hold (signed tree head verifies, hybrid (Ed25519 + ML-DSA-65), key NOT pinned, taken from the file, ML-DSA key NOT pinned); pass --log-key to pin it",
       "  [not checked] transparency witnesses: not checked, no witness policy supplied",
       "  [PASS] transparency inclusion rcpt:p1: included at index 0 of 6",
@@ -67,8 +69,8 @@
       "  [not checked] transparency consistency: not checked, no earlier head supplied",
       "  [PASS] vault rcpt:w1 (seq 3): the vault ciphertext is the one the receipt committed to",
       "  [PASS] vault rcpt:w2 (seq 4): the vault ciphertext is the one the receipt committed to",
-      "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); hybrid ML-DSA-65: 0 receipt(s) under a pinned key, 6 under an unpinned self-declared key; hold clearance: 1 checked against the registry; wallet proofs re-verified offline; transparency: head NOT pinned, witnesses not checked, earlier head not checked, inclusion and bundle length against the head; PII vault records checked against signed commitments",
-      "overall: PASS with 9 unchecked (6/6 receipts verified)"
+      "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); signer: NOT pinned, each receipt checked only against the key it names itself; hybrid ML-DSA-65: 0 receipt(s) under a pinned key, 6 under an unpinned self-declared key; hold clearance: 1 checked against the registry; wallet proofs re-verified offline; transparency: head NOT pinned, witnesses not checked, earlier head not checked, inclusion and bundle length against the head; PII vault records checked against signed commitments",
+      "overall: PASS with 10 unchecked (6/6 receipts verified)"
     ]
   },
   "bundle alone": {
@@ -91,8 +93,9 @@
       "  [FAIL] rcpt:clear:rcpt:p3 (seq 5)",
       "        hybrid:    the receipt declares an ML-DSA key and no ML-DSA signature was supplied",
       "        clearance: [not checked] not checked: no approver registry supplied",
+      "  [not checked] signer: no --signer pin, so the issuer's identity is not checked. Each signature was verified against the key its own receipt names, and a bundle signed with a forger's own key would pass without a pin from another channel",
       "  [not checked] vault: 2 sealed record(s), no --vault given, not checked",
-      "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); hybrid ML-DSA-65: 0 receipt(s) under a pinned key, 0 under an unpinned self-declared key; hold clearance: 1 seen, NOT checked (no --approvers); wallet proofs re-verified offline",
+      "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); signer: NOT pinned, each receipt checked only against the key it names itself; hybrid ML-DSA-65: 0 receipt(s) under a pinned key, 0 under an unpinned self-declared key; hold clearance: 1 seen, NOT checked (no --approvers); wallet proofs re-verified offline",
       "overall: FAIL (0/6 receipts verified)"
     ]
   },
@@ -116,8 +119,9 @@
       "  [FAIL] rcpt:clear:rcpt:p3 (seq 5)",
       "        hybrid:    the receipt declares an ML-DSA key and no ML-DSA signature was supplied",
       "        clearance: [not checked] not checked: no approver registry supplied",
+      "  [not checked] signer: no --signer pin, so the issuer's identity is not checked. Each signature was verified against the key its own receipt names, and a bundle signed with a forger's own key would pass without a pin from another channel",
       "  [not checked] vault: 2 sealed record(s), no --vault given, not checked",
-      "checked: integrity and replay: signature, hash, chain, action-binding, re-derived verdict; 1 hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead); hybrid ML-DSA-65: 0 receipt(s) under a pinned key, 0 under an unpinned self-declared key; hold clearance: 1 seen, NOT checked (no --approvers); wallet proofs re-verified offline",
+      "checked: integrity and replay: signature, hash, chain, action-binding, re-derived verdict; 1 hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead); signer: NOT pinned, each receipt checked only against the key it names itself; hybrid ML-DSA-65: 0 receipt(s) under a pinned key, 0 under an unpinned self-declared key; hold clearance: 1 seen, NOT checked (no --approvers); wallet proofs re-verified offline",
       "overall: FAIL (0/6 receipts verified)"
     ]
   },
@@ -144,6 +148,7 @@
       "  [PASS] rcpt:clear:rcpt:p3 (seq 5)",
       "        hybrid signature (Ed25519 + ML-DSA-65) verified, key pinned",
       "        clearance: 2 distinct registry approvers CLEARED the hold",
+      "  [PASS] signer: all 6 receipt(s) signed by a pinned issuer key",
       "  [PASS] transparency head: signed tree head verifies, hybrid (Ed25519 + ML-DSA-65), pinned key, ML-DSA key pinned",
       "  [PASS] transparency witnesses: 3 of 3 policy witnesses cosigned, 2 required",
       "  [PASS] transparency inclusion rcpt:p1: included at index 0 of 6",
@@ -156,7 +161,7 @@
       "  [PASS] transparency consistency: size 3 is a prefix of size 6",
       "  [PASS] vault rcpt:w1 (seq 3): the vault ciphertext is the one the receipt committed to",
       "  [PASS] vault rcpt:w2 (seq 4): the vault ciphertext is the one the receipt committed to",
-      "checked: integrity and replay: signature, hash, chain, action-binding, re-derived verdict; 1 hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead); hybrid ML-DSA-65: 5 receipt(s) under a pinned key, 0 under an unpinned self-declared key, hybrid required; hold clearance: 1 checked against the registry; wallet proofs re-verified offline; transparency: head pinned, witnesses checked, earlier head checked, inclusion and bundle length against the head; PII vault records checked against signed commitments",
+      "checked: integrity and replay: signature, hash, chain, action-binding, re-derived verdict; 1 hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead); signer: 1 pinned issuer key(s); hybrid ML-DSA-65: 5 receipt(s) under a pinned key, 0 under an unpinned self-declared key, hybrid required; hold clearance: 1 checked against the registry; wallet proofs re-verified offline; transparency: head pinned, witnesses checked, earlier head checked, inclusion and bundle length against the head; PII vault records checked against signed commitments",
       "overall: FAIL (4/6 receipts verified)"
     ]
   }

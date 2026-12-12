@@ -132,7 +132,7 @@ export function renderAlerts(ctx, root) {
     if (!tr || !tableHost.contains(tr)) return;
     const id = tr.dataset.key;
     if (event.key === 'x') { event.preventDefault(); toggleSel(id, !st.selected.has(id)); }
-    else if (event.key === 'a') { event.preventDefault(); if (!st.selected.size) st.selected.add(id); void runBulk('assign', { assignee: ctx.userId }); }
+    else if (event.key === 'a') { event.preventDefault(); if (!st.selected.has(id)) { st.selected.clear(); st.selected.add(id); } void runBulk('assign', { assignee: ctx.userId }); }
     else if (event.key === 'e') { event.preventDefault(); ctx.openAlert(id, { action: 'escalate' }); }
     else if (event.key === 'c') { event.preventDefault(); ctx.openAlert(id, { action: 'propose_clear' }); }
   });

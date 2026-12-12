@@ -63,7 +63,8 @@ def main(checkout: Path) -> int:
         shutil.copyfile(source / name, DATA / name)
     bundle = DATA / "bundle.json"
     evidence_path = DATA / "evidence.json"
-    good = cli([str(bundle), "--exposure", str(evidence_path)])
+    signer = json.loads(bundle.read_text(encoding="utf-8"))["receipts"][0]["verdict"]["authorizer_id"]
+    good = cli([str(bundle), "--exposure", str(evidence_path), "--signer", signer])
     if good["exit"] != 0:
         raise SystemExit(f"the command line does not pass the copied trace: {good}")
     (DATA / "verify.txt").write_text("\n".join(good["lines"]) + "\n", encoding="utf-8")  # type: ignore[arg-type]
@@ -78,11 +79,11 @@ def main(checkout: Path) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         edited = Path(tmp) / "evidence.json"
         edited.write_text(json.dumps(tampered(evidence, first_tx)), encoding="utf-8")
-        edit = cli([str(bundle), "--exposure", str(edited)])
+        edit = cli([str(bundle), "--exposure", str(edited), "--signer", signer])
     out = {
         "good evidence": good,
         "one amount edited": edit,
-        "no evidence": cli([str(bundle)]),
+        "no evidence": cli([str(bundle), "--signer", signer]),
         "tx_hash_edited": first_tx,
     }
     PARITY.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")

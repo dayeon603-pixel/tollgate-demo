@@ -283,3 +283,6 @@ body[data-route='dashboard'] .top { background: none; border-bottom: 0; padding-
 
 /* Live stream indicator: sentence case, a tag like the others */
 .livepill { border: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; padding: 1px 9px 1px 8px; }
+
+/* Counts inside the selected segment inherit its colour: the muted count colour fails contrast on the selected fill. */
+.seg__btn[aria-pressed='true'] .seg__count, .seg__btn[aria-checked='true'] .seg__count { color: inherit; }

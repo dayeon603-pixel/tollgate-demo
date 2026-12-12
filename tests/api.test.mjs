@@ -347,16 +347,25 @@ test('key and webhook ops replay from the saved op log to the same receipts', as
 
 test('docs.html quickstart: the request it shows is accepted and the response fields it names exist', async () => {
   const html = await readFile(new URL('../docs.html', import.meta.url), 'utf8');
-  const curl = html.match(/<pre class="api" id="qs-curl">([\s\S]*?)<\/pre>/)[1];
+  const curl = html.match(/<pre class="api"[^>]*id="qs-curl">([\s\S]*?)<\/pre>/)[1];
   const body = JSON.parse(curl.match(/-d '([^']+)'/)[1]);
   const ws = await fresh();
   const key = await makeKey(ws, ['screen']);
   const res = await call(ws, 'POST', '/v1/screen', { key, body, headers: { 'Idempotency-Key': 'withdrawal-1001' } });
   assert.equal(res.status, 200);
-  const shown = JSON.parse(html.match(/<pre class="api" id="qs-response">([\s\S]*?)<\/pre>/)[1].replace(/\{ \.\.\. \}/g, '{}').replace(/"\.\.\."/g, '""'));
+  const shown = JSON.parse(html.match(/<pre class="api"[^>]*id="qs-response">([\s\S]*?)<\/pre>/)[1].replace(/\{ \.\.\. \}/g, '{}').replace(/"\.\.\."/g, '""'));
   for (const field of Object.keys(shown)) assert.ok(field in res.body, `response has ${field}`);
   for (const field of Object.keys(shown.receipt)) assert.ok(field in res.body.receipt, `receipt has ${field}`);
   const err = await call(ws, 'POST', '/v1/screen', { body });
   assert.equal(err.status, 401);
   assert.deepEqual(Object.keys(err.body.error).sort(), ['code', 'message', 'request_id']);
+});
+
+test('docs.html quickstart: every example sends the four fields the kit requires, with the same key variable', async () => {
+  const html = await readFile(new URL('../docs.html', import.meta.url), 'utf8');
+  for (const id of ['qs-curl', 'qs-python', 'qs-node']) {
+    const block = html.match(new RegExp(`<pre class="api"[^>]*id="${id}">([\\s\\S]*?)</pre>`))[1];
+    for (const field of ['chain', 'from_address', 'to_address', 'amount_usd']) assert.ok(block.includes(field), `${id} sends ${field}`);
+  }
+  assert.ok(!html.includes('TOLLGATE_KEY'), 'one variable name, TOLLGATE_API_KEY, everywhere');
 });

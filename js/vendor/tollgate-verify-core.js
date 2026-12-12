@@ -252,6 +252,7 @@ const CLEARANCE_ALLOWED = new Set([...CLEARANCE_CORE, "approvals", "pq", "idempo
 const REPLAY_NOT_RUN = "not run: no rulebook supplied, so the recorded verdict was not re-derived";
 const REPLAY_NOT_EXPOSURE = "not run: an exposure trace is not a screening decision; its logs are re-derived by the exposure check (--exposure)";
 const REPLAY_NOT_SCREENING = "not run: a hold clearance is not a screening decision; its approvals are checked by the clearance check";
+const REPLAY_NOT_CASE = "not run: a case event is not a screening decision; the case check re-derives its graph";
 const REPLAY_MISMATCH = "not run: supplied rulebook does not match the bundle (see bundle-level detail)";
 
 // ---- small helpers ---------------------------------------------------------------------------
@@ -367,6 +368,7 @@ function checkDepth(value, path, depth){
   else if (isPlainObject(value)) for (const k of Object.keys(value)) checkDepth(value[k], path + "." + k, depth + 1);
 }
 const RECEIPT_KEYS = ["receipt_id", "seq", "prev_hash", "action", "verdict", "this_hash"];
+const RECEIPT_OPTIONAL_KEYS = [...RECEIPT_KEYS, "approval"];   // approval: a signed human approval, hashed when present and not null
 const ACTION_KEYS = ["action_id", "agent_id", "mandate_id", "type", "params", "requested_at"];
 const VERDICT_KEYS = ["verdict_id", "action_id", "authorizer_id", "decision", "reasons", "decided_at", "action_digest", "signature"];
 
@@ -379,7 +381,12 @@ function validateBundle(raw){
   if (!Array.isArray(raw.receipts) || raw.receipts.length < 1) throw new InputError("receipts: must hold at least one receipt");
   const receipts = raw.receipts.map((r, i) => {
     const p = "receipts[" + i + "]";
-    requireExactKeys(r, RECEIPT_KEYS, RECEIPT_KEYS, p);
+    requireExactKeys(r, RECEIPT_OPTIONAL_KEYS, RECEIPT_KEYS, p);
+    const approval = "approval" in r ? r.approval : null;
+    if (approval !== null){
+      if (!isPlainObject(approval)) throw new InputError(p + ".approval: must be an object or null");
+      checkDepth(approval, "approval", 1);
+    }
     requireString(r.receipt_id, p + ".receipt_id", 1);
     requireInt(r.seq, p + ".seq", 0);
     requireHex(r.prev_hash, p + ".prev_hash", SHA256_HEX);
@@ -400,7 +407,7 @@ function validateBundle(raw){
     const digest = "action_digest" in r.verdict ? r.verdict.action_digest : "";
     requireString(digest, p + ".verdict.action_digest");
     if (digest !== "") requireHex(digest, "action_digest", SHA256_HEX);
-    return {
+    const out = {
       receipt_id: r.receipt_id, seq: r.seq, prev_hash: r.prev_hash, this_hash: r.this_hash,
       action: {
         action_id: r.action.action_id, agent_id: r.action.agent_id, mandate_id: r.action.mandate_id,
@@ -412,6 +419,8 @@ function validateBundle(raw){
         action_digest: digest, signature: r.verdict.signature,
       },
     };
+    if (approval !== null) out.approval = approval;
+    return out;
   });
   const seqs = receipts.map(r => r.seq);
   if (!seqs.every((s, i) => s === i)) throw new InputError("receipt seq must be contiguous from 0, got [" + seqs.join(", ") + "]");
@@ -428,7 +437,13 @@ function ed25519Verify(sigHex, messageBytes, keyHex){
   // zip215:false is the strict RFC 8032 rule, the one OpenSSL applies; the library default accepts more.
   return noble().ed25519.verify(hexBytes(sigHex), messageBytes, hexBytes(keyHex), {zip215: false});
 }
-function receiptHashPayload(r){ return {seq: r.seq, prev_hash: r.prev_hash, action: r.action, verdict: r.verdict}; }
+// What the chain hashes: {seq, prev_hash, action, verdict}, plus approval when the receipt carries a non-null one.
+// A receipt without it hashes exactly as before; leaving a present approval out would read as tampered.
+function receiptHashPayload(r){
+  const payload = {seq: r.seq, prev_hash: r.prev_hash, action: r.action, verdict: r.verdict};
+  if (r.approval !== undefined && r.approval !== null) payload.approval = r.approval;
+  return payload;
+}
 function recomputedHash(r){ return sha256Hex(canonBytes(receiptHashPayload(r))); }
 function actionDigest(action){ return sha256Hex(canonBytes(action)); }
 
@@ -1819,6 +1834,260 @@ function checkExposureBundle(receipts, documents, supplied){
   }
   return lines;
 }
+// ---- Case workflow: every state change of an alert case is a receipt (tollgate_verify.case_core) -------
+// Same graph, approvals, links, orphan and SLA rules, and the same report lines, as the command line.
+const CASE_TYPE = "case_event";
+const CASE_DECISION_CONTEXT = "tollgate-case-decision/1";
+const CASE_STATES = ["open", "investigating", "escalated", "decided", "closed"];
+const CASE_DECISIONS = ["clear", "confirm", "report"];
+const CASE_EDGES = {open: ["investigating"], investigating: ["escalated", "decided"], escalated: ["decided"], decided: ["closed"], closed: []};
+const CASE_REPORT_FROM = "escalated";
+const CASE_MAX_EVIDENCE = 32, CASE_MAX_NOTE_CHARS = 2000;
+const CASE_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/, CASE_ACTOR_RE = /^[A-Za-z0-9._:@/+-]{1,128}$/, CASE_REASON_RE = /^[A-Z][A-Z0-9_]{0,63}$/;
+const CASE_TIME_RE = /^([2-9]\d{3})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
+const CASE_BASE_KEYS = ["case_id", "n", "from_state", "to_state", "actor", "reason_code", "at", "prior_hash", "evidence"];
+const CASE_OPEN_KEYS = ["trigger", "opened_at", "due_at"];
+const CASE_OPTIONAL_KEYS = ["note", "idempotency_key", "pq"];
+const CASE_TRIGGER_EXPOSURE = ["exposed", "inconclusive"];
+const CASE_UNITS = [["d", 86400], ["h", 3600], ["m", 60], ["s", 1]];
+
+function caseEpoch(text){
+  const m = typeof text === "string" ? CASE_TIME_RE.exec(text) : null;
+  if (m === null) return null;
+  const [Y, Mo, D, h, mi, s] = m.slice(1).map(Number);
+  const stamp = Date.UTC(Y, Mo - 1, D, h, mi, s), probe = new Date(stamp);
+  if (probe.getUTCFullYear() !== Y || probe.getUTCMonth() !== Mo - 1 || probe.getUTCDate() !== D || h > 23 || mi > 59 || s > 59) return null;
+  return stamp / 1000;
+}
+function caseEpochOfReceiptTime(text){      // a time as validateBundle dumps it: fraction dropped, no zone read as UTC
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(Z|[+-]\d{2}:\d{2})?$/.exec(text);
+  const [Y, Mo, D, h, mi, s] = m.slice(1, 7).map(Number);
+  let t = Date.UTC(Y, Mo - 1, D, h, mi, s) / 1000;
+  const zone = m[7];
+  if (zone !== undefined && zone !== "Z"){
+    const off = (+zone.slice(1, 3)) * 3600 + (+zone.slice(4, 6)) * 60;
+    t -= zone[0] === "-" ? -off : off;
+  }
+  return t;
+}
+function caseFormatTime(epoch){ return new Date(epoch * 1000).toISOString().slice(0, 19) + "Z"; }
+function caseFormatDuration(seconds){
+  if (seconds <= 0) return "0s";
+  const parts = []; let rest = seconds;
+  for (const [unit, size] of CASE_UNITS){ const count = Math.floor(rest / size); rest -= count * size; if (count) parts.push(count + unit); }
+  return parts.join(" ");
+}
+function caseDecisionMessage(p, eventId){
+  const core = {case_id: p.case_id, decision: p.decision, reason_code: p.reason_code, decided_at: p.at, event_id: eventId, prior_hash: p.prior_hash};
+  return concatBytes(enc.encode(CASE_DECISION_CONTEXT + "\n"), canonBytes(core));
+}
+function caseEventReasons(caseId, toState, decision, reason){
+  const out = ["case=" + caseId, "state=" + toState];
+  if (decision !== null) out.push("decision=" + decision);
+  out.push(reason);
+  return out;
+}
+function caseNoteProblem(note, caseId, n){
+  if (!isPlainObject(note) || Object.keys(note).length !== 1) return "note is not exactly one of a sealed commitment or text";
+  if (own(note, "text")){
+    if (typeof note.text !== "string" || !(codePointLength(note.text) >= 1 && codePointLength(note.text) <= CASE_MAX_NOTE_CHARS)) return `note text is not 1 to ${CASE_MAX_NOTE_CHARS} characters`;
+    return "";
+  }
+  const c = note.pii_commitment;
+  if (!isPlainObject(c) || sortedCodePoints(Object.keys(c)).join(",") !== "alg,ciphertext_sha256,ref" || c.alg !== "AES-256-GCM"
+      || typeof c.ciphertext_sha256 !== "string" || !isLowerHex(c.ciphertext_sha256, 64)) return "note is not a well-formed sealed commitment";
+  if (c.ref !== `case_note:${caseId}:${n}`) return "the sealed note's reference is for another case or event";
+  return "";
+}
+function caseShapeProblem(p){
+  const n = p.n;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 0) return "n is not a whole number from 0";
+  const toState = p.to_state, decision = p.decision;
+  const required = new Set(CASE_BASE_KEYS);
+  if (n === 0) for (const k of CASE_OPEN_KEYS) required.add(k);
+  if (toState === "decided"){ required.add("decision"); if (decision === "clear") required.add("approvals"); }
+  const missing = sortedCodePoints([...required].filter(k => !own(p, k)));
+  if (missing.length) return `a case event lacks ${pyRepr(missing)}`;
+  const extra = sortedCodePoints(Object.keys(p).filter(k => !required.has(k) && !CASE_OPTIONAL_KEYS.includes(k)));
+  if (extra.length) return `a case event carries params that are not part of one: ${pyRepr(extra)}`;
+  const caseId = p.case_id;
+  if (typeof caseId !== "string" || !CASE_ID_RE.test(caseId)) return "case_id is not 1 to 64 characters of letters, digits and . _ : -";
+  if (typeof toState !== "string" || !CASE_STATES.includes(toState)) return `to_state is not one of ${pyRepr(CASE_STATES)}`;
+  const fromState = p.from_state;
+  if (n === 0 && (fromState !== null || toState !== "open")) return "the first event of a case goes from nothing to open";
+  if (n > 0 && (typeof fromState !== "string" || !CASE_STATES.includes(fromState))) return `from_state is not one of ${pyRepr(CASE_STATES)}`;
+  if (n > 0 && toState === "open") return "a case is opened once, by its first event";
+  if (typeof p.actor !== "string" || !CASE_ACTOR_RE.test(p.actor)) return "actor is not 1 to 128 characters of letters, digits and . _ : @ / + -";
+  if (typeof p.reason_code !== "string" || !CASE_REASON_RE.test(p.reason_code)) return "reason_code is not a code of capitals, digits and _";
+  if (typeof p.at !== "string" || caseEpoch(p.at) === null) return "at is not a real time written YYYY-MM-DDTHH:MM:SSZ";
+  const prior = p.prior_hash;
+  if (typeof prior !== "string" || !isLowerHex(prior, 64)) return "prior_hash is not 64 lowercase hex digits";
+  if ((n === 0) !== (prior === GENESIS)) return "prior_hash is all zeros exactly for the first event";
+  const ev = p.evidence;
+  if (!Array.isArray(ev) || ev.length > CASE_MAX_EVIDENCE || ev.some(h => typeof h !== "string" || !isLowerHex(h, 64)) || new Set(ev).size !== ev.length)
+    return `evidence is not a list of at most ${CASE_MAX_EVIDENCE} distinct receipt hashes`;
+  if (n === 0){
+    if (typeof p.trigger !== "string" || !isLowerHex(p.trigger, 64)) return "trigger is not 64 lowercase hex digits";
+    const due = typeof p.due_at === "string" ? caseEpoch(p.due_at) : null;
+    if (p.opened_at !== p.at) return "opened_at is not the time of the opening event";
+    if (due === null) return "due_at is not a real time written YYYY-MM-DDTHH:MM:SSZ";
+    if (due <= (caseEpoch(p.opened_at) || 0)) return "due_at is not after opened_at";
+  }
+  if (toState === "decided" && (typeof decision !== "string" || !CASE_DECISIONS.includes(decision))) return `decision is not one of ${pyRepr(CASE_DECISIONS)}`;
+  if (toState === "decided" && decision === "clear"){
+    const a = p.approvals;
+    if (!Array.isArray(a) || a.some(x => !isPlainObject(x) || sortedCodePoints(Object.keys(x)).join(",") !== "approver_id,signature" || typeof x.approver_id !== "string" || typeof x.signature !== "string"))
+      return "approvals is not a list of approver_id and signature entries";
+  }
+  if (own(p, "note")){ const problem = caseNoteProblem(p.note, caseId, n); if (problem) return problem; }
+  return "";
+}
+function caseTriggerWhat(params, type){
+  if (type === SCREEN_TYPE) return params.outcome === "HOLD" || params.outcome === "BLOCK" ? `${params.outcome} screening` : null;
+  if (type === EXPOSURE_TYPE){
+    const status = isPlainObject(params.result) ? params.result.status : null;
+    return CASE_TRIGGER_EXPOSURE.includes(status) ? `exposure ${status}` : null;
+  }
+  return null;
+}
+function caseApprovalProblem(p, r, triggerAuthorizer, registry){
+  const entries = Array.isArray(p.approvals) ? p.approvals : [];
+  const authorizer = r.verdict.authorizer_id, message = caseDecisionMessage(p, r.action.action_id), seen = new Set();
+  for (const entry of entries){
+    const who = entry.approver_id, sig = entry.signature;
+    if (!isLowerHex(who, ED25519_KEY_HEX)) return "an approver_id is not canonical lowercase hex (upper case is refused)";
+    if (seen.has(who)) return "the same approver appears twice";
+    if (!registry.approvers.includes(who)) return "an approver is not in the registry";
+    if (who === authorizer || who === triggerAuthorizer) return "an approver is also the signer of the case event or of the receipt that opened the case";
+    let ok = false;
+    try { ok = noble().ed25519.verify(hexBytes(sig), message, hexBytes(who), {zip215: false}); } catch (e){ ok = false; }
+    if (!ok) return "an approval signature does not verify over this decision";
+    seen.add(who);
+  }
+  if (seen.size < registry.threshold) return `${seen.size} distinct approvals, ${registry.threshold} required to clear`;
+  return "";
+}
+function caseTransitionProblem(p, c){
+  if (c.state === "closed") return "an event follows closed: a closed case takes no more events";
+  if (p.n !== c.events.length) return `event number ${p.n} where ${c.events.length} is next: an event is missing, repeated or forked`;
+  if (p.from_state !== c.state) return `the event starts from ${pyRepr(p.from_state)} but the case is ${pyRepr(c.state)}`;
+  if (p.prior_hash !== c.lastHash) return "prior_hash is not the receipt hash of the previous event of this case";
+  if (!CASE_EDGES[c.state].includes(p.to_state)) return `${c.state} -> ${p.to_state} is not an allowed transition`;
+  if (p.to_state === "decided" && p.decision === "report" && c.state !== CASE_REPORT_FROM) return "report is decided only from escalated";
+  if ((caseEpoch(p.at) || 0) < c.lastEpoch) return "the event is dated before the previous event of this case";
+  return "";
+}
+function caseVerdictProblem(r, p){
+  const decision = p.to_state === "decided" ? p.decision : null;
+  const wanted = caseEventReasons(p.case_id, p.to_state, decision, p.reason_code);
+  if (r.verdict.decision !== "ALLOW" || canon(r.verdict.reasons) !== canon(wanted))
+    return `the signed verdict ${pyRepr(r.verdict.reasons)} is not the record of this event ${pyRepr(wanted)}`;
+  return "";
+}
+function caseFail(c, r, n, text){
+  if (!c.problem){ c.problem = text; c.problemEvent = `event ${pyStr(n)} (${r.receipt_id}, seq ${r.seq})`; }
+}
+function caseNewView(id){
+  return {caseId: id, trigger: "", triggerSeq: -1, triggerWhat: "", openedAt: "", dueAt: "", state: "open", events: [], problem: "", problemEvent: "",
+    unchecked: false, lastHash: GENESIS, lastEpoch: 0, decidedEpoch: null};
+}
+function caseTake(r, digest, earlier, cases, orphans, registry){
+  const p = r.action.params;
+  const key = typeof p.case_id === "string" ? p.case_id : `<unreadable at seq ${r.seq}>`;
+  let c = cases.get(key);
+  const shape = caseShapeProblem(p);
+  if (shape){
+    if (c === undefined){ c = caseNewView(key); cases.set(key, c); }
+    caseFail(c, r, p.n, shape);
+    return;
+  }
+  const n = p.n;
+  if (n === 0){
+    if (c !== undefined){ caseFail(c, r, n, "the case is opened a second time"); return; }
+    c = caseNewView(key); cases.set(key, c);
+    c.openedAt = p.opened_at; c.dueAt = p.due_at; c.lastEpoch = caseEpoch(p.at) || 0; c.trigger = p.trigger;
+    const held = earlier.get(p.trigger);
+    if (held === undefined){ caseFail(c, r, n, "the trigger names no earlier receipt in this chain"); return; }
+    const what = caseTriggerWhat(held.params, held.type);
+    if (what === null){ caseFail(c, r, n, `the trigger is a ${pyRepr(held.type)} receipt that is not a HOLD, a BLOCK or an exposure that found something`); return; }
+    c.triggerSeq = held.seq; c.triggerWhat = what;
+  } else {
+    if (c === undefined){ if (!orphans.has(key)) orphans.set(key, []); orphans.get(key).push(r.seq); return; }
+    if (c.problem) return;
+    const problem = caseTransitionProblem(p, c);
+    if (problem){ caseFail(c, r, n, problem); return; }
+  }
+  const toState = p.to_state;
+  let problem = caseVerdictProblem(r, p);
+  if (problem){ caseFail(c, r, n, problem); return; }
+  for (const h of p.evidence) if (!earlier.has(h) || h === digest){ caseFail(c, r, n, `evidence ${h.slice(0, 16)} names no earlier receipt in this chain`); return; }
+  if (toState === "decided" && p.decision === "clear"){
+    if (registry === null) c.unchecked = true;
+    else {
+      problem = caseApprovalProblem(p, r, earlier.get(c.trigger).authorizer, registry);
+      if (problem){ caseFail(c, r, n, problem); return; }
+    }
+  }
+  const decision = toState === "decided" ? p.decision : null;
+  const approvals = decision === "clear" ? p.approvals.map(a => a.approver_id) : [];
+  c.state = toState; c.lastHash = digest; c.lastEpoch = caseEpoch(p.at) || 0;
+  if (toState === "decided") c.decidedEpoch = c.lastEpoch;
+  c.events.push({n, seq: r.seq, receiptId: r.receipt_id, receiptHash: digest, toState, decision, actor: p.actor, reasonCode: p.reason_code, at: p.at,
+    evidence: p.evidence.slice(), note: own(p, "note") ? p.note : null, approvals});
+}
+function caseAnalyse(receipts, hashes, registry){
+  const earlier = new Map(), cases = new Map(), orphans = new Map();
+  let latest = null;
+  receipts.forEach((r, i) => {
+    const moment = caseEpochOfReceiptTime(r.verdict.decided_at);
+    latest = latest === null ? moment : Math.max(latest, moment);
+    if (r.action.type === CASE_TYPE){
+      caseTake(r, hashes[i], earlier, cases, orphans, registry);
+      const at = caseEpoch(r.action.params.at);
+      if (at !== null) latest = latest === null ? at : Math.max(latest, at);
+    }
+    earlier.set(hashes[i], {seq: r.seq, authorizer: r.verdict.authorizer_id, params: r.action.params, type: r.action.type});
+  });
+  return {cases, orphans, asOf: latest, registryGiven: registry !== null};
+}
+function caseOverdue(a, c){
+  const due = caseEpoch(c.dueAt);
+  if (due === null) return null;
+  const when = c.decidedEpoch !== null ? c.decidedEpoch : a.asOf;
+  return when === null ? null : Math.max(0, when - due);
+}
+function casePath(c){ return c.events.map(e => e.decision !== null ? `${e.toState}(${e.decision})` : e.toState).join(" > "); }
+function caseSla(a, c){
+  const late = caseOverdue(a, c);
+  if (c.decidedEpoch !== null) return `due ${c.dueAt}, decided ${caseFormatTime(c.decidedEpoch)}, ${!late ? "on time" : "OVERDUE by " + caseFormatDuration(late)}`;
+  return `due ${c.dueAt}, still ${c.state} as of ${caseFormatTime(a.asOf || 0)}, ${!late ? "not yet due" : "OVERDUE by " + caseFormatDuration(late)}`;
+}
+function caseLine(a, c){
+  if (c.problem) return [false, `case ${c.caseId} ${c.problemEvent}: ${c.problem}`];
+  const head = `case ${c.caseId}: ${c.events.length} event(s), ${casePath(c)}; trigger seq ${c.triggerSeq} (${c.triggerWhat}); ${caseSla(a, c)}`;
+  return c.unchecked ? [null, `${head}; decided(clear) approvals not checked, no --approvers was given`] : [true, head];
+}
+function caseLines(a){
+  const out = [...a.cases.values()].map(c => caseLine(a, c));
+  for (const [id, seqs] of a.orphans) out.push([false, `case ${id}: orphan event(s) at seq [${seqs.join(", ")}], no earlier receipt opens this case`]);
+  return out;
+}
+function caseScope(a){
+  if (!a.cases.size && !a.orphans.size) return "";
+  const views = [...a.cases.values()];
+  const good = views.filter(c => !c.problem).length;
+  const late = views.filter(c => !c.problem && (caseOverdue(a, c) || 0) > 0).length;
+  const clears = views.some(c => c.events.some(e => e.decision === "clear")) || views.some(c => c.unchecked);
+  const approvals = a.registryGiven ? "approvals checked against the registry" : (clears ? "approvals NOT checked (no --approvers)" : "no clear decision to approve");
+  return `cases: ${a.cases.size + a.orphans.size} found, ${good} with a sound graph and links, ${approvals}, ${late} overdue`;
+}
+function caseNoteCommitment(type, params){
+  return type === CASE_TYPE && isPlainObject(params.note) && isPlainObject(params.note.pii_commitment) ? Object.assign({}, params.note.pii_commitment) : null;
+}
+function casePlaintextNotePaths(type, params){
+  return type === CASE_TYPE && isPlainObject(params.note) && own(params.note, "text") ? ["note.text"] : [];
+}
+
 function parseEvidenceText(text){
   const unsafe = findUnsafeNumberLiterals(text);
   if (unsafe.length) throw new InputError("exposure evidence: number literal " + unsafe[0] + " is not reproducible byte-for-byte by both verifiers");
@@ -1856,6 +2125,7 @@ function verifyBundleChecks(bundle, ctx){
     let replayOk = null, replayDetail = REPLAY_NOT_RUN;
     if (replayWith && r.action.type === CLEARANCE_TYPE) replayDetail = REPLAY_NOT_SCREENING;
     else if (replayWith && r.action.type === EXPOSURE_TYPE) replayDetail = REPLAY_NOT_EXPOSURE;
+    else if (replayWith && r.action.type === CASE_TYPE) replayDetail = REPLAY_NOT_CASE;
     else if (replayWith) [replayOk, replayDetail] = verifyReplay(r, replayWith);
     const wallet = checkWalletProof(r.action.params);
     const [pqOk, pqState, pqDetail] = checkPq(r.action.params, base.computed, r.verdict.signature, ctx.pqSignatures, r.verdict.authorizer_id, ctx.pqKeys, ctx.requireHybrid);
@@ -1931,9 +2201,12 @@ function describeScope(result, ctx, bundle){
     parts.push("integrity and replay: signature, hash, chain, action-binding, re-derived verdict");
     const skipped = result.checks.filter(c => c.replayOk === null).length;
     const traces = bundle.receipts.filter(r => r.action.type === EXPOSURE_TYPE).length;
-    if (skipped - traces > 0) parts.push(`${skipped - traces} hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead)`);
+    const caseEvents = bundle.receipts.filter(r => r.action.type === CASE_TYPE).length;
+    if (skipped - traces - caseEvents > 0) parts.push(`${skipped - traces - caseEvents} hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead)`);
     if (traces) parts.push(`${traces} exposure trace receipt(s) are not screening decisions and are not replayed (the exposure check re-derives their logs)`);
+    if (caseEvents) parts.push(`${caseEvents} case event receipt(s) are not screening decisions and are not replayed (the case check re-derives their graph)`);
   } else parts.push("integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay)");
+  parts.push(ctx.signers.length ? `signer: ${new Set(ctx.signers).size} pinned issuer key(s)` : "signer: NOT pinned, each receipt checked only against the key it names itself");
   const states = result.checks.map(c => c.pqState);
   if (ctx.requireHybrid || ctx.pqSignaturesGiven || states.some(s => s !== "none")){
     const pinned = states.filter(s => s === "pass").length, unpinned = states.filter(s => s === "unpinned").length;
@@ -1947,13 +2220,26 @@ function describeScope(result, ctx, bundle){
       + ", earlier head " + (ctx.priorHead !== null ? "checked" : "not checked") + ", inclusion and bundle length against the head");
   if (ctx.vaultGiven) parts.push("PII vault records checked against signed commitments");
   if (bundle.receipts.some(r => r.action.type === EXPOSURE_TYPE)) parts.push("exposure: " + (ctx.exposureGiven ? "re-derived from evidence" : "NOT re-derived"));
+  const caseClause = caseScope(ctx.caseAnalysis);
+  if (caseClause) parts.push(caseClause);
   return parts.join("; ");
+}
+
+// Who signed: every receipt's authorizer_id against the issuer keys the examiner pinned (the command line's
+// --signer). Without a pin the signature was only checked against the key the receipt names for itself.
+function signerLines(bundle, signers){
+  if (!signers.length)
+    return [[null, "signer: no --signer pin, so the issuer's identity is not checked. Each signature was verified against the key its own receipt names, and a bundle signed with a forger's own key would pass without a pin from another channel"]];
+  const keys = new Set(signers);
+  const bad = bundle.receipts.filter(r => !keys.has(r.verdict.authorizer_id))
+    .map(r => [false, `signer ${r.receipt_id} (seq ${r.seq}): authorizer_id ${r.verdict.authorizer_id.slice(0, 16)}… is not a pinned issuer key`]);
+  return bad.length ? bad : [[true, `signer: all ${bundle.receipts.length} receipt(s) signed by a pinned issuer key`]];
 }
 
 // run(inputs): the verification a person gets from `tollgate-verify`, from the texts of the files.
 //   inputs.bundle (text, required); rulebook, pqSignatures, pqKeys, transparency, witnesses,
 //   priorHead, approvers (text or null); vault (list of texts); logKey, logPqKey (hex or null);
-//   requireHybrid, requireSealedPii (booleans).
+//   requireHybrid, requireSealedPii (booleans); signers (list of lowercase hex Ed25519 issuer keys, or null).
 // Returns {exit, lines, overall, passed, total, unchecked, receipts, side}. `lines` is the report
 // the command line prints; `exit` is its exit code: 0 pass, 1 a check failed, 2 an input could not
 // be read, 3 nothing failed but N checks were not run for want of a pinned input.
@@ -1970,6 +2256,8 @@ function run(inputs){
   const badKeys = [];
   if (given(inputs.logKey) && !isLowerHex(inputs.logKey, ED25519_KEY_HEX)) badKeys.push("--log-key is 64 lowercase hex digits (Ed25519)");
   if (given(inputs.logPqKey) && !isLowerHex(inputs.logPqKey, ML_DSA_65_KEY_HEX)) badKeys.push("--log-pq-key is 3904 lowercase hex digits (ML-DSA-65)");
+  const signers = given(inputs.signers) ? inputs.signers : [];
+  if (signers.some(k => !isLowerHex(k, ED25519_KEY_HEX))) badKeys.push("--signer is 64 lowercase hex digits (Ed25519)");
   if (badKeys.length) return fail2(badKeys.join("; "));
 
   let bundle, rulebook = null, pqSignatures = {}, pqKeys = null, transparency = null, policy = null, priorHead = null, approvers = null;
@@ -2008,9 +2296,10 @@ function run(inputs){
   if (pqSignaturesGiven && !bundle.receipts.some(r => PQ_PARAM in r.action.params))
     return fail2("--pq-signatures given but no receipt declares an ML-DSA key: the file would be ignored, and a signature nobody checked must not read as a check that ran");
 
-  const ctx = {rulebook, pqSignatures, pqKeys, requireHybrid: !!inputs.requireHybrid, approvers,
-    pqSignaturesGiven, transparency, policy, priorHead, logKey: given(inputs.logKey) ? inputs.logKey : null, vaultGiven: vaultTexts.length > 0, exposureGiven};
+  const ctx = {signers, rulebook, pqSignatures, pqKeys, requireHybrid: !!inputs.requireHybrid, approvers,
+    pqSignaturesGiven, transparency, policy, priorHead, logKey: given(inputs.logKey) ? inputs.logKey : null, vaultGiven: vaultTexts.length > 0, exposureGiven, caseAnalysis: null};
   const result = verifyBundleChecks(bundle, ctx);
+  ctx.caseAnalysis = caseAnalyse(bundle.receipts, result.hashes, approvers);
   // exposure receipts: re-derived from the evidence files given (the command line's --exposure), else "not re-derived".
   let side;
   try {
@@ -2019,19 +2308,21 @@ function run(inputs){
     if (e instanceof InputError) return fail2(e.message);
     throw e;
   }
+  side.push(...caseLines(ctx.caseAnalysis));
+  side.push(...signerLines(bundle, signers));
   if (transparency !== null)
     side.push(...verifyTransparency(bundle, result.hashes, transparency, {pinnedLogKey: ctx.logKey, policy, priorHead,
       pinnedPqKey: given(inputs.logPqKey) ? inputs.logPqKey : null, requireHybrid: ctx.requireHybrid}));
   const commitments = [];
   for (const r of bundle.receipts){
     const wp = r.action.params.wallet_proof, travel = isPlainObject(wp) ? wp.travel_rule : null;
-    const sealed = sealedCommitment(travel);
+    const sealed = sealedCommitment(travel) || caseNoteCommitment(r.action.type, r.action.params);
     if (sealed !== null) commitments.push([`${r.receipt_id} (seq ${r.seq})`, sealed]);
   }
   if (vaultTexts.length) side.push(...checkVault(commitments, vaultRecords));
   else if (commitments.length) side.push([null, `vault: ${commitments.length} sealed record(s), no --vault given, not checked`]);
   if (inputs.requireSealedPii)
-    for (const r of bundle.receipts) for (const path of plaintextPiiPaths(r.action.params))
+    for (const r of bundle.receipts) for (const path of [...plaintextPiiPaths(r.action.params), ...casePlaintextNotePaths(r.action.type, r.action.params)])
       side.push([false, `pii ${r.receipt_id} (seq ${r.seq}): personal data in the clear at ${path}`]);
 
   const rulebookOk = result.rulebookOk;

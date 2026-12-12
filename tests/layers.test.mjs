@@ -13,6 +13,8 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const sample = async (name) => read(`data/layers_sample/${name}`);
 const parity = JSON.parse(await read('tests/fixtures/layers_parity.json'));
 const pins = JSON.parse(await sample('log_keys.json'));
+/** The issuer's key, as an examiner would hold it from another channel. */
+const signer = JSON.parse(await sample('bundle.json')).receipts[0].verdict.authorizer_id;
 
 async function inputs(overrides = {}) {
   return {
@@ -27,13 +29,14 @@ async function inputs(overrides = {}) {
     vault: [await sample('vault.json')],
     logKey: pins.log_key,
     logPqKey: pins.log_pq_key,
+    signers: [signer],
     requireHybrid: true,
     requireSealedPii: true,
     ...overrides,
   };
 }
 
-const NOTHING = { rulebook: null, pqSignatures: null, pqKeys: null, transparency: null, witnesses: null, priorHead: null, approvers: null, vault: [], logKey: null, logPqKey: null, requireHybrid: false, requireSealedPii: false };
+const NOTHING = { rulebook: null, pqSignatures: null, pqKeys: null, transparency: null, witnesses: null, priorHead: null, approvers: null, vault: [], logKey: null, logPqKey: null, signers: null, requireHybrid: false, requireSealedPii: false };
 
 function same(name, result) {
   assert.equal(result.exit, parity[name].exit, `${name}: exit code`);
@@ -48,7 +51,7 @@ test('sample bundle: every pin and flag gives the command line\'s PASS, exit 0',
 });
 
 test('sample bundle: the files without their pins say "PASS with N unchecked", exit 3, as the command line does', async () => {
-  const result = run(await inputs({ rulebook: null, pqKeys: null, witnesses: null, priorHead: null, logKey: null, logPqKey: null, requireHybrid: false, requireSealedPii: false }));
+  const result = run(await inputs({ rulebook: null, pqKeys: null, witnesses: null, priorHead: null, logKey: null, logPqKey: null, signers: null, requireHybrid: false, requireSealedPii: false }));
   assert.equal(result.exit, 3);
   assert.match(result.overall, /^PASS with \d+ unchecked$/);
   same('files without pins', result);

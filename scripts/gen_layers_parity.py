@@ -37,6 +37,7 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     pins = json.loads((SAMPLE / "log_keys.json").read_text(encoding="utf-8"))
     f = {name: str(SAMPLE / name) for name in (p.name for p in SAMPLE.glob("*.json"))}
+    signer = json.loads((SAMPLE / "bundle.json").read_text(encoding="utf-8"))["receipts"][0]["verdict"]["authorizer_id"]
     everything = [
         f["bundle.json"],
         "--rulebook", f["rulebook.json"],
@@ -46,6 +47,7 @@ def main() -> int:
         "--transparency", f["transparency.json"],
         "--log-key", pins["log_key"],
         "--log-pq-key", pins["log_pq_key"],
+        "--signer", signer,
         "--witnesses", f["witness_policy.json"],
         "--prior-head", f["prior_head.json"],
         "--approvers", f["approvers.json"],

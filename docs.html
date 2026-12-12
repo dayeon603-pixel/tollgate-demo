@@ -43,23 +43,23 @@
       <section class="doc__section" aria-labelledby="s-quick">
         <h2 id="s-quick">Quickstart</h2>
         <p>Tollgate sits beside the screening you already run. Call it before a transfer moves, act on <code>outcome</code> in your own system, and store the receipt next to the payment. Set two variables, with the address of your kit and a key with the <code>screen</code> scope:</p>
-        <pre class="api" id="qs-env">export TOLLGATE_URL="https://tollgate.example.internal"
-export TOLLGATE_KEY="tg_..."</pre>
+        <pre class="api" tabindex="0" id="qs-env">export TOLLGATE_URL="https://tollgate.example.internal"
+export TOLLGATE_API_KEY="tg_..."</pre>
         <p>One call, with curl:</p>
-        <pre class="api" id="qs-curl">curl -sS "$TOLLGATE_URL/v1/screen" \
-  -H "Authorization: Bearer $TOLLGATE_KEY" \
+        <pre class="api" tabindex="0" id="qs-curl">curl -sS "$TOLLGATE_URL/v1/screen" \
+  -H "Authorization: Bearer $TOLLGATE_API_KEY" \
   -H "Idempotency-Key: withdrawal-1001" \
   -H "Content-Type: application/json" \
-  -d '{"chain":"ETH","to_address":"0x0123456789abcdef0123456789abcdef01234567","amount_usd":1500,"reference":"withdrawal-1001"}'</pre>
+  -d '{"chain":"ETH","from_address":"0x1111111111111111111111111111111111111111","to_address":"0x0123456789abcdef0123456789abcdef01234567","amount_usd":1500,"reference":"withdrawal-1001"}'</pre>
         <p>The same call in Python, standard library only. It stops on every non-200 answer and prints the error code and request id to quote when you ask for help:</p>
-        <pre class="api" id="qs-python">import json, os, urllib.error, urllib.request
+        <pre class="api" tabindex="0" id="qs-python">import json, os, urllib.error, urllib.request
 
 def screen(body: dict, idempotency_key: str) -&gt; dict:
     req = urllib.request.Request(
         os.environ["TOLLGATE_URL"] + "/v1/screen",
         data=json.dumps(body).encode(),
         headers={
-            "Authorization": "Bearer " + os.environ["TOLLGATE_KEY"],
+            "Authorization": "Bearer " + os.environ["TOLLGATE_API_KEY"],
             "Idempotency-Key": idempotency_key,
             "Content-Type": "application/json",
         },
@@ -69,28 +69,43 @@ def screen(body: dict, idempotency_key: str) -&gt; dict:
         with urllib.request.urlopen(req, timeout=10) as resp:
             return json.load(resp)
     except urllib.error.HTTPError as err:
-        e = json.load(err)["error"]
-        raise RuntimeError(f"{err.code} {e['code']}: {e['message']} ({e['request_id']})") from err
+        raw = err.read().decode(errors="replace")
+        try:
+            e = json.loads(raw)["error"]
+            detail = f"{e['code']}: {e['message']} ({e['request_id']})"
+        except (ValueError, KeyError, TypeError):
+            detail = raw[:200]   # a proxy or login page, not a Tollgate error
+        raise RuntimeError(f"{err.code} {detail}") from err
 
-decision = screen({"chain": "ETH", "to_address": "0x0123456789abcdef0123456789abcdef01234567", "amount_usd": 1500}, "withdrawal-1001")
+decision = screen(
+    {
+        "chain": "ETH",
+        "from_address": "0x1111111111111111111111111111111111111111",
+        "to_address": "0x0123456789abcdef0123456789abcdef01234567",
+        "amount_usd": 1500,
+    },
+    "withdrawal-1001",
+)
 if decision["outcome"] != "ALLOW":
     ...  # hold or reject in your own system; the receipt is already signed</pre>
-        <p>And in Node 18 or newer:</p>
-        <pre class="api" id="qs-node">const res = await fetch(`${process.env.TOLLGATE_URL}/v1/screen`, {
+        <p>And in Node 18 or newer, saved as <code>screen.mjs</code> (it uses top-level <code>await</code>, which needs an ES module):</p>
+        <pre class="api" tabindex="0" id="qs-node">const res = await fetch(`${process.env.TOLLGATE_URL}/v1/screen`, {
   method: "POST",
   headers: {
-    Authorization: `Bearer ${process.env.TOLLGATE_KEY}`,
+    Authorization: `Bearer ${process.env.TOLLGATE_API_KEY}`,
     "Idempotency-Key": "withdrawal-1001",
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ chain: "ETH", to_address: "0x0123456789abcdef0123456789abcdef01234567", amount_usd: 1500 }),
+  body: JSON.stringify({ chain: "ETH", from_address: "0x1111111111111111111111111111111111111111", to_address: "0x0123456789abcdef0123456789abcdef01234567", amount_usd: 1500 }),
   signal: AbortSignal.timeout(10_000),
 });
-const body = await res.json();
-if (!res.ok) throw new Error(`${res.status} ${body.error.code}: ${body.error.message} (${body.error.request_id})`);
+const text = await res.text();
+let body;
+try { body = JSON.parse(text); } catch { throw new Error(`${res.status} not JSON: ${text.slice(0, 200)}`); }
+if (!res.ok) throw new Error(`${res.status} ${body.error?.code}: ${body.error?.message} (${body.error?.request_id})`);
 console.log(body.outcome, body.receipt.receipt_id);</pre>
         <p>What comes back, abridged. <code>outcome</code> is what your system acts on; <code>receipt</code> is the signed record to keep:</p>
-        <pre class="api" id="qs-response">{
+        <pre class="api" tabindex="0" id="qs-response">{
   "outcome": "ALLOW",
   "decision": "ALLOW",
   "reasons": [],
@@ -110,7 +125,7 @@ console.log(body.outcome, body.receipt.receipt_id);</pre>
             <tr><td><code>GET /v1/usage</code></td><td><code>read</code></td><td>Screening volume per key and period.</td><td>Demo; kit version in development</td></tr>
             <tr><td><code>POST /v1/verify</code></td><td>none</td><td>Check a receipt or a receipts file.</td><td>Demo; kit version in development</td></tr>
             <tr><td><code>GET /v1/webhooks</code></td><td><code>webhooks</code></td><td>List webhook endpoints. The kit also creates, deletes, tests and redelivers.</td><td>Kit, demo (list only)</td></tr>
-            <tr><td><code>GET /health</code>, <code>GET /info</code></td><td>none</td><td>Liveness, version, signing key and list provenance.</td><td>Kit</td></tr>
+            <tr><td><code>GET /health</code>, <code>GET /info</code></td><td><code>/health</code> none; <code>/info</code> any valid key</td><td>Liveness; version, signing key and list provenance.</td><td>Kit</td></tr>
           </tbody>
         </table>
       </section>
@@ -118,7 +133,7 @@ console.log(body.outcome, body.receipt.receipt_id);</pre>
       <section class="doc__section" aria-labelledby="s-auth">
         <h2 id="s-auth">Keys and scopes</h2>
         <p>An admin creates keys in the console. A key is <code>tg_</code> followed by 43 characters and is shown once; Tollgate keeps only its SHA-256. Send it on every request:</p>
-        <pre class="api">Authorization: Bearer tg_...</pre>
+        <pre class="api" tabindex="0">Authorization: Bearer tg_...</pre>
         <p id="s-auth-demo"><strong>Demo keys.</strong> Keys and webhook secrets you create in the demo workspace are demo credentials: they are kept in your browser, work only against the in-browser API, and must not be reused. In a real deployment the kit creates and keeps keys on your own server; never put a Tollgate key in browser code.</p>
         <p>Each key carries scopes: <code>screen</code> for screening, <code>read</code> for receipts and usage, <code>webhooks</code> for webhook settings. The kit adds scopes for screening at a past time and for shared receipts. Give each system its own key with the fewest scopes it needs, so you can revoke one without touching the others. Creating and revoking a key are themselves signed receipts in the ledger.</p>
       </section>
@@ -126,7 +141,7 @@ console.log(body.outcome, body.receipt.receipt_id);</pre>
       <section class="doc__section" aria-labelledby="s-errors">
         <h2 id="s-errors">Errors</h2>
         <p>Every error has the same shape. The code is stable; the message is for a person and can change.</p>
-        <pre class="api">{ "error": { "code": "insufficient_scope", "message": "This key lacks the screen scope.", "request_id": "req_..." } }</pre>
+        <pre class="api" tabindex="0">{ "error": { "code": "insufficient_scope", "message": "This key lacks the screen scope.", "request_id": "req_..." } }</pre>
         <table class="apitable">
           <thead><tr><th scope="col">Status</th><th scope="col">Codes</th></tr></thead>
           <tbody>
@@ -141,7 +156,7 @@ console.log(body.outcome, body.receipt.receipt_id);</pre>
 
       <section class="doc__section" aria-labelledby="s-screen">
         <h2 id="s-screen">Screen a transfer</h2>
-        <pre class="api">POST /v1/screen
+        <pre class="api" tabindex="0">POST /v1/screen
 Authorization: Bearer tg_...
 Idempotency-Key: withdrawal-1001
 Content-Type: application/json
@@ -161,7 +176,7 @@ Content-Type: application/json
       <section class="doc__section" aria-labelledby="s-usage">
         <h2 id="s-usage">Usage</h2>
         <p>Tollgate meters per screened transaction: one count per signed decision, by key, with the outcome mix. Seats are not metered.</p>
-        <pre class="api">GET /v1/usage?from=2026-11-01&amp;to=2026-11-30&amp;group=day
+        <pre class="api" tabindex="0">GET /v1/usage?from=2026-11-01&amp;to=2026-11-30&amp;group=day
 GET /v1/usage?from=2026-11-01&amp;to=2026-11-30&amp;group=month&amp;format=csv</pre>
         <p>A key sees its own usage. Dates are UTC and inclusive; a range is at most 1,100 days.</p>
       </section>
@@ -169,7 +184,7 @@ GET /v1/usage?from=2026-11-01&amp;to=2026-11-30&amp;group=month&amp;format=csv</
       <section class="doc__section" aria-labelledby="s-verify">
         <h2 id="s-verify">Verify a receipt</h2>
         <p>No key is needed, so a counterparty or an examiner can check what you send them. Send one receipt or a whole receipts file.</p>
-        <pre class="api">POST /v1/verify
+        <pre class="api" tabindex="0">POST /v1/verify
 { "receipt": { ... } }
 
 { "verdict": "FAIL", "failed_check": "binding", "detail": "...", "signer": "03a1...", "signer_is_this_workspace": true }</pre>
@@ -179,7 +194,7 @@ GET /v1/usage?from=2026-11-01&amp;to=2026-11-30&amp;group=month&amp;format=csv</
       <section class="doc__section" aria-labelledby="s-offline">
         <h2 id="s-offline">Check a receipt without Tollgate</h2>
         <p>An examiner does not need an account, this API or your word. Give them the receipts file and the rulebook (the list entries in force). They can open the files in the full-bundle card of Verify receipts in the <a href="app.html">demo workspace</a> (read in the browser, never uploaded), or run the kit's command line verifier on their own machine:</p>
-        <pre class="api">tollgate-verify receipts.json --rulebook rulebook.json</pre>
+        <pre class="api" tabindex="0">tollgate-verify receipts.json --rulebook rulebook.json</pre>
         <p>It checks the signature, the receipt hash, the chain link and the action binding, then re-screens every payment against the rulebook and requires the same decision. A pass that skipped a check says <code>PASS with N unchecked</code> and exits 3, so a partial check is never read as a full one.</p>
       </section>
 
@@ -194,9 +209,9 @@ GET /v1/usage?from=2026-11-01&amp;to=2026-11-30&amp;group=month&amp;format=csv</
           </tbody>
         </table>
         <p>Each delivery is signed with the endpoint's secret:</p>
-        <pre class="api">Tollgate-Signature: t=1763971200,v1=&lt;hex HMAC-SHA256 of "1763971200." + raw body&gt;</pre>
+        <pre class="api" tabindex="0">Tollgate-Signature: t=1763971200,v1=&lt;hex HMAC-SHA256 of "1763971200." + raw body&gt;</pre>
         <p>Check it before trusting the body, and refuse a timestamp more than 300 seconds from your clock. In Python:</p>
-        <pre class="api">import hashlib, hmac, time
+        <pre class="api" tabindex="0">import hashlib, hmac, time
 
 def verify(secret: str, header: str, body: bytes, tolerance_s: int = 300) -&gt; bool:
     parts = dict(p.split("=", 1) for p in header.split(",") if "=" in p)

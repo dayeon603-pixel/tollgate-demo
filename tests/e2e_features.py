@@ -9,6 +9,7 @@ origin (the same CSP as the other pages).
 """
 from __future__ import annotations
 
+import os
 import logging
 import sys
 from pathlib import Path
@@ -24,8 +25,11 @@ HARDHAT1_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b7869
 EXPIRY_SKEW_MS = 16 * 60 * 1000
 failures: list[str] = []
 
+WEBKIT_SELECT_CSP = "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+
 # A stand-in wallet. It decodes the hex message and signs it with the site's own signer, so the page is driven through
-# window.ethereum exactly as a real wallet would drive it, with a key that is public.
+# window.ethereum exactly as a real wallet would drive it, with a key that is public. The import is made absolute
+# because WebKit resolves a path in an injected script against its own inspector origin, which CSP then refuses.
 WALLET_STUB = """
 (() => {
   const KEY = '%s';
@@ -33,7 +37,7 @@ WALLET_STUB = """
   window.ethereum = {
     request: async ({ method, params }) => {
       window.__walletCalls.push(method);
-      const sig = await import('/js/eth-sig.js');
+      const sig = await import(location.origin + '/js/eth-sig.js');
       if (method === 'eth_requestAccounts') return [sig.addressOfKey(KEY).toLowerCase()];
       if (method === 'personal_sign') {
         const text = new TextDecoder().decode(sig.hexToBytes(params[0]));
@@ -202,7 +206,7 @@ def main(base: str, shots: Path) -> int:
     errors: list[str] = []
     foreign: list[str] = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = getattr(pw, os.environ.get("E2E_BROWSER", "chromium")).launch()
         ctx = browser.new_context(viewport=DESKTOP)
         page = ctx.new_page()
         watch(page, origin, errors, foreign)
@@ -230,6 +234,8 @@ def main(base: str, shots: Path) -> int:
         index.goto(base + "index.html")
         expect(index.locator(".nav__links a[href='features.html']").count() == 1, "index.html links to features.html")
         browser.close()
+    # WebKit only: a native <select> trips style-src 'self' with its own UA styling; any other error still fails
+    errors = [e for e in errors if not e.startswith(WEBKIT_SELECT_CSP)]
     expect(not errors, f"no console error: {errors[:3]}")
     expect(not foreign, f"no request leaves the site's own origin: {foreign[:3]}")
     if failures:

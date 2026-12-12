@@ -18,6 +18,7 @@ test('in review: decide, with the note minimum and the four-eyes warning, no but
   assert.equal(s.action, null);
   assert.match(s.text, new RegExp(`${MIN_NOTE_CHARS}\\+ characters`));
   assert.match(s.text, /second person/);
+  assert.match(s.text, /reject/);
 });
 
 test('your own pending proposal waits; another person is pointed at Approve; a role that cannot approve is told why', () => {
@@ -52,4 +53,24 @@ test('note status counts characters after trimming and names the limit', () => {
   assert.match(noteStatus('x'.repeat(MIN_NOTE_CHARS - 1)), /1 more character needed/);
   assert.match(noteStatus('x'.repeat(MIN_NOTE_CHARS)), /Ready to sign/);
   assert.match(noteStatus('x'.repeat(50), MIN_NOTE_CHARS, 50), /limit/);
+});
+
+test('a read-only role is told it is read only, and is not told to decide or add notes', () => {
+  const blocked = Object.fromEntries(['start_review', 'escalate', 'confirm', 'propose_clear', 'approve_clear', 'reject_clear', 'reopen', 'note'].map((a) => [a, `Needs the ${a} permission, which the examiner role does not have.`]));
+  for (const alert of [{ status: 'open', pending: null }, { status: 'in_review', pending: { by: 'b' } }]) {
+    const s = nextStep({ ...base, alert, can: blocked });
+    assert.match(s.text, /^Read only/);
+    assert.doesNotMatch(s.text, /Start the review|Decide|approve or reject|add notes/);
+    assert.equal(s.action, null);
+  }
+  const closed = nextStep({ ...base, final: true, alert: { status: 'cleared' }, can: blocked });
+  assert.match(closed.text, /^Read only/);
+});
+
+test('the note requirement is only mentioned when the role may add notes', () => {
+  const noNote = { ...allowed, start_review: 'Review has already started.', note: 'Needs the note permission.' };
+  const s = nextStep({ ...base, alert: { status: 'in_review', pending: null }, can: noNote });
+  assert.doesNotMatch(s.text, /note of/);
+  const withNote = nextStep({ ...base, alert: { status: 'in_review', pending: null }, can: { ...noNote, note: null } });
+  assert.match(withNote.text, /note of/);
 });

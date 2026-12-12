@@ -63,6 +63,12 @@ const blank = (value) => (typeof value === 'string' && value.trim() === '' ? nul
 
 const state = { files: {}, names: {}, sample: false, tampered: false, busy: false };
 
+/** The issuer keys typed or filled in, split on spaces, commas and new lines; null when empty. */
+function signerList(text) {
+  const t = text.trim();
+  return t === '' ? null : t.split(/[\s,]+/).filter(Boolean);
+}
+
 function inputs() {
   const text = (role) => blank(state.files[role]) ?? null;
   return {
@@ -76,6 +82,7 @@ function inputs() {
     approvers: text('approvers'),
     vault: text('vault') === null ? [] : [state.files.vault],
     logKey: blank($('ly-logkey').value.trim()),
+    signers: signerList($('ly-signer').value),
     logPqKey: blank($('ly-logpq').value.trim()),
     requireHybrid: $('ly-hybrid').checked,
     requireSealedPii: $('ly-pii').checked,
@@ -235,6 +242,7 @@ async function useSample() {
     const pins = JSON.parse(files['log_keys.json']);
     $('ly-logkey').value = pins.log_key;
     $('ly-logpq').value = pins.log_pq_key;
+    $('ly-signer').value = JSON.parse(files['bundle.json']).receipts[0].verdict.authorizer_id;
     $('ly-hybrid').checked = true;
     $('ly-pii').checked = true;
     state.sample = true;
@@ -268,6 +276,7 @@ async function openFiles(fileList) {
     state.names = {};
     $('ly-logkey').value = '';
     $('ly-logpq').value = '';
+    $('ly-signer').value = '';
     $('ly-hybrid').checked = false;
     $('ly-pii').checked = false;
   }
@@ -290,7 +299,7 @@ function clearAll() {
   state.names = {};
   state.sample = false;
   state.tampered = false;
-  for (const id of ['ly-logkey', 'ly-logpq']) $(id).value = '';
+  for (const id of ['ly-logkey', 'ly-logpq', 'ly-signer']) $(id).value = '';
   for (const id of ['ly-hybrid', 'ly-pii']) $(id).checked = false;
   $('ly-out').replaceChildren();
   setBanner('idle', 'Open a bundle, or check the sample, to run every layer.', null, null);

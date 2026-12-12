@@ -30,7 +30,7 @@
       <button type="button" class="shellbar__btn" id="tg-side-show" aria-controls="tg-side" aria-expanded="true" aria-label="Show or hide the menu" title="Menu"><span data-icon="panel"></span></button>
       <a class="brand" href="./" aria-label="Tollgate home"><span class="brand__mark" id="tg-brand-mark"></span><span class="brand__name">Tollgate</span></a>
       <p class="demo-badge"><span class="demo-badge__dot" aria-hidden="true"></span>Demo workspace</p>
-      <button type="button" class="shellsearch" id="tg-search" aria-haspopup="dialog" aria-label="Search and commands"><span data-icon="search"></span><span class="shellsearch__text">Search</span><span class="kbd" aria-hidden="true"><span data-icon="command"></span>K</span></button>
+      <button type="button" class="shellsearch" id="tg-search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span data-icon="search"></span><span class="shellsearch__text">Search</span><span class="kbd" aria-hidden="true"><span data-icon="command"></span>K</span></button>
       <div class="wsbar" id="ws-bar" aria-label="Workspace controls"></div>
     </header>
     <div class="frame">
@@ -109,7 +109,7 @@
     <div class="side__scrim" id="tg-side-scrim"></div>
 
     <div class="app">
-      <header class="top">
+      <div class="top" role="region" aria-label="Page header">
         <nav class="crumbs" id="tg-crumbs" aria-label="Breadcrumb"></nav>
         <div class="pagehead">
           <span class="pagehead__badge" id="tg-badge"></span>
@@ -125,7 +125,7 @@
           <div><dt>File</dt><dd id="tg-meta-file">Loading</dd></div>
         </dl>
         <div class="top__status"><span class="top__status-label">Verifier</span><span id="tg-chip"></span></div>
-      </header>
+      </div>
 
       <div class="body" id="tg-body">
         <main class="work">
@@ -285,6 +285,7 @@
               </div>
               <ul class="plain ly-files" id="ly-files"></ul>
               <div class="ly-pins">
+                <label class="ly-pin" for="ly-signer"><span>Issuer Ed25519 key (hex; several allowed). Without it, who signed is not checked</span><input class="input mono" id="ly-signer" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="ly-pin" for="ly-logkey"><span>Log operator Ed25519 key (hex)</span><input class="input mono" id="ly-logkey" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="ly-pin" for="ly-logpq"><span>Log operator ML-DSA-65 key (hex)</span><input class="input mono" id="ly-logpq" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="ly-tick"><input type="checkbox" id="ly-hybrid"> Require hybrid signatures under a pinned key</label>

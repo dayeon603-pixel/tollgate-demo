@@ -14,6 +14,7 @@ import { sha256Hex } from '../js/workbench.js';
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const data = (name) => read(`data/exposure_tron/${name}`);
 const parity = JSON.parse(await read('tests/fixtures/exposure_tron_parity.json'));
+const signer = JSON.parse(await read('data/exposure_tron/bundle.json')).receipts[0].verdict.authorizer_id;
 const evidenceText = await data('evidence.json');
 const bundleText = await data('bundle.json');
 const evidence = JSON.parse(evidenceText);
@@ -44,7 +45,7 @@ test('the evidence is labelled REAL and the trace says it was cut', async () => 
 });
 
 test('the page core passes the good evidence with the command line exit code and report', async () => {
-  const out = run({ bundle: bundleText, exposure: [evidenceText] });
+  const out = run({ bundle: bundleText, exposure: [evidenceText], signers: [signer] });
   assert.equal(out.exit, parity['good evidence'].exit);
   assert.deepEqual(out.lines, parity['good evidence'].lines);
   assert.equal(out.exit, 0);
@@ -52,7 +53,7 @@ test('the page core passes the good evidence with the command line exit code and
 });
 
 test('without the evidence it is not a pass, as on the command line', () => {
-  const out = run({ bundle: bundleText });
+  const out = run({ bundle: bundleText, signers: [signer] });
   assert.equal(out.exit, parity['no evidence'].exit);
   assert.deepEqual(out.lines, parity['no evidence'].lines);
   assert.equal(out.exit, 3);
@@ -61,7 +62,7 @@ test('without the evidence it is not a pass, as on the command line', () => {
 test('the Tamper button edit fails the same three checks as the command line and no path re-derives', () => {
   const tx = parity.tx_hash_edited;
   const edited = tamperAmount(evidence, tx, 1_000_000n).evidence;
-  const out = run({ bundle: bundleText, exposure: [JSON.stringify(edited)] });
+  const out = run({ bundle: bundleText, exposure: [JSON.stringify(edited)], signers: [signer] });
   assert.equal(out.exit, parity['one amount edited'].exit);
   assert.deepEqual(out.lines, parity['one amount edited'].lines);
   const checks = checkReceiptParams(params, edited);
