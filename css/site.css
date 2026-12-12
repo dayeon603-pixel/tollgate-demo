@@ -396,3 +396,8 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; font-variant-ligature
 a.card:hover, .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 @media (prefers-reduced-motion: reduce) { .card, .stat, a.card:hover, .card:hover { transition: none; transform: none; } }
 :root[data-motion='off'] .card:hover { transform: none; }
+
+.doc__toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 28px; padding: 12px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.doc__toc a { color: var(--body); text-decoration: none; }
+.doc__toc a:hover, .doc__toc a:focus-visible { color: var(--ink); text-decoration: underline; }
+.doc pre.api { tab-size: 2; }

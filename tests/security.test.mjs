@@ -188,3 +188,12 @@ test('L: security.txt is published with a contact and an expiry in the future, w
   assert.match(config, /include:\s*\n\s*- \.well-known/, 'Jekyll drops dot-folders unless _config.yml includes them');
   assert.ok(tracked.includes('.well-known/security.txt'));
 });
+
+test('Public framing: the published tree never names the parent company or its site', async () => {
+  const textFiles = tracked.filter((f) => /\.(html|css|js|json|txt|md|svg|mjs)$/.test(f) && !f.startsWith('js/vendor/') && !f.startsWith('tests/'));
+  const hits = [];
+  for (const f of textFiles) {
+    if (/arbiter/i.test(await read(f))) hits.push(f);
+  }
+  assert.deepEqual(hits, []);
+});
