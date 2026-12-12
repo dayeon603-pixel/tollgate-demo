@@ -42,8 +42,8 @@ function canon(v){
 // distinct source literals it collapsed from are no longer distinguishable
 // after the fact -- this check has to run on the RAW TEXT, before JSON.parse
 // destroys the distinction, matching the schema-boundary rule enforced on the
-// Python side (tollgate_verify.models._reject_uncanonicalisable_values /
-// signet.models._reject_unrepresentable_numbers). Do not move it after the
+// Python side (tollgate_verify.models._reject_uncanonicalisable_values and the issuing
+// engine's matching number check). Do not move it after the
 // parse; the evidence is gone by then.
 //
 // The bound is enforced on the VALUE, not on how the literal was spelled.
@@ -61,14 +61,14 @@ const _NUMBER_TOKEN = /-?\d+(\.\d+)?([eE][+-]?\d+)?/;
 // one set of canonical bytes in at least one verifier. The float RENDERING
 // gap (Python's repr writes "500.0" and "1e-05" where ECMAScript writes "500"
 // and "0.00001") is a real divergence but is NOT refused here: it is an open
-// format decision recorded in signet/docs/JCS_CONFORMANCE.md SS3, and
+// format decision recorded in the format's conformance notes, and
 // refusing a bare integral float would pre-empt it and break a shipped
 // emitter rail. It is measured in tests/test_number_form_boundary.py instead.
 //
 // Negative zero IS refused, because it is a collision rather than a
 // preference: RFC 8785 Appendix B requires -0.0 to render as "0", the same
 // text positive zero renders as, so this page cannot tell the two apart while
-// the Python verifier can. signet.crypto.reject_uncanonicalisable already
+// the Python verifier can. The issuing engine's canonical-form guard already
 // refuses it, so no receipt the emitter can produce is affected.
 function isNegativeZero(value){ return value === 0 && Object.is(value, -0); }
 function findUnsafeNumberLiterals(rawText){
@@ -874,6 +874,34 @@ function buildChallengeMessage(f){
   let shown;
   try { shown = ethChecksum(f.address); } catch (e){ if (e instanceof SignatureError) throw new Error(e.message); throw e; }
   return `${WP_HEAD}\nworkspace: ${f.workspace_name}\nworkspace id: ${f.workspace_id}\ncustomer reference: ${f.customer_reference}\nchain: ${f.chain}\naddress: ${shown}\nnonce: ${f.nonce}\nissued at: ${f.issued_at}\nexpires at: ${f.expires_at}`;
+}
+// ---- signed human approval stored in a receipt (tollgate_verify.approval_check) ------------------
+const APPROVAL_KEYS = ["approval_id", "action_id", "action_digest", "approver_id", "choice", "approved_at", "expires_at", "note", "signature"];
+const MAX_APPROVAL_LIFETIME_S = 3600;
+function checkApproval(approval, actionId, digest, authorizerId, decidedEpoch, registry){
+  const fail = detail => [false, "fail", detail];
+  if (approval === null || typeof approval !== "object" || Array.isArray(approval)) return fail("approval is not an object");
+  const keys = Object.keys(approval);
+  if (keys.length !== APPROVAL_KEYS.length || !APPROVAL_KEYS.every(k => keys.includes(k))) return fail("approval has missing or unexpected fields");
+  if (Object.values(approval).some(v => typeof v !== "string")) return fail("approval fields must all be text");
+  const approver = approval.approver_id;
+  if (!isLowerHex(approver, ED25519_KEY_HEX) || !isLowerHex(approval.signature, SIGNATURE_HEX)) return fail("approver_id or signature is not lowercase hex of the right length");
+  const body = {};
+  for (const k of APPROVAL_KEYS) if (k !== "signature") body[k] = approval[k];
+  let ok;
+  try { ok = ed25519Verify(approval.signature, canonBytes(body), approver); } catch (e){ ok = false; }
+  if (!ok) return fail("approval signature does not verify against approver_id");
+  if (approval.action_id !== actionId) return fail("approval is for another action_id");
+  if (approval.action_digest !== digest) return fail("approval's action_digest is not the digest of this action");
+  if (approver === authorizerId) return fail("the approver is the receipt's own authorizer, not a second party");
+  if (approval.choice !== "APPROVE") return fail("approval choice is not APPROVE");
+  let approved, expires;
+  try { approved = parseProofTime(approval.approved_at) / 1000; expires = parseProofTime(approval.expires_at) / 1000; } catch (e){ return fail("approval times must be YYYY-MM-DDTHH:MM:SSZ"); }
+  if (!(expires - approved > 0 && expires - approved <= MAX_APPROVAL_LIFETIME_S)) return fail(`approval lifetime is not between 1 and ${MAX_APPROVAL_LIFETIME_S} seconds`);
+  if (!(approved <= decidedEpoch && decidedEpoch <= expires)) return fail("the approval was not in force when the verdict was signed");
+  if (registry === null) return [true, "unchecked", `not checked: approver ${approver.slice(0, 16)}… signed this action, but no approver registry was supplied to say who may approve`];
+  if (!registry.approvers.includes(approver)) return fail("the approver is not in the registry");
+  return [true, "pass", `approved by registry approver ${approver.slice(0, 16)}…, bound to this action`];
 }
 function sealedCommitment(travel){
   return isPlainObject(travel) && isPlainObject(travel.pii_commitment) ? Object.assign({}, travel.pii_commitment) : null;
@@ -2128,6 +2156,8 @@ function verifyBundleChecks(bundle, ctx){
     else if (replayWith && r.action.type === CASE_TYPE) replayDetail = REPLAY_NOT_CASE;
     else if (replayWith) [replayOk, replayDetail] = verifyReplay(r, replayWith);
     const wallet = checkWalletProof(r.action.params);
+    let approvalOk = true, approvalState = "none", approvalDetail = "no approval in this receipt";
+    if (r.approval !== undefined && r.approval !== null) [approvalOk, approvalState, approvalDetail] = checkApproval(r.approval, r.action.action_id, actionDigest(r.action), r.verdict.authorizer_id, caseEpochOfReceiptTime(r.verdict.decided_at), ctx.approvers);
     const [pqOk, pqState, pqDetail] = checkPq(r.action.params, base.computed, r.verdict.signature, ctx.pqSignatures, r.verdict.authorizer_id, ctx.pqKeys, ctx.requireHybrid);
     let clearanceOk = true, clearanceState = "none", clearanceDetail = "not a clearance receipt";
     if (r.action.type === CLEARANCE_TYPE){
@@ -2144,7 +2174,7 @@ function verifyBundleChecks(bundle, ctx){
       signatureOk: base.sigOk, signatureDetail: base.sigDetail, hashOk: base.hashOk, hashDetail: base.hashDetail,
       chainOk: base.chainOk, chainDetail: base.chainDetail, boundOk: base.boundOk, boundDetail: base.boundDetail,
       replayOk, replayDetail, walletOk: wallet.ok, walletState: wallet.state, walletDetail: wallet.detail,
-      pqOk, pqState, pqDetail, clearanceOk, clearanceState, clearanceDetail};
+      pqOk, pqState, pqDetail, clearanceOk, clearanceState, clearanceDetail, approvalOk, approvalState, approvalDetail};
     if (rulebookOk === false){ c.replayOk = false; c.replayDetail = REPLAY_MISMATCH; }
     checks.push(c); hashes.push(base.computed);
     prev = base.computed;
@@ -2190,7 +2220,8 @@ function verifyBundleChecks(bundle, ctx){
     c.unchecked = [];
     if (c.clearanceState === "unchecked") c.unchecked.push("clearance");
     if (c.pqState === "unpinned") c.unchecked.push("hybrid");
-    c.allOk = c.signatureOk && c.hashOk && c.chainOk && c.boundOk && c.replayOk !== false && c.walletOk && c.pqOk && c.clearanceOk && c.idempotencyOk;
+    if (c.approvalState === "unchecked") c.unchecked.push("approval");
+    c.allOk = c.signatureOk && c.hashOk && c.chainOk && c.boundOk && c.replayOk !== false && c.walletOk && c.pqOk && c.clearanceOk && c.approvalOk && c.idempotencyOk;
   }
   return {checks, hashes, rulebookOk, rulebookDetail};
 }
@@ -2332,8 +2363,11 @@ function run(inputs){
   lines.push(`bundle: list_snapshot=${bundle.list_snapshot.slice(0, 16)}… rulebook=${pyRepr(bundle.rulebook_version)} receipts=${result.checks.length}`);
   if (rulebookOk === null) lines.push("rulebook: none supplied");
   else lines.push(`rulebook: [${rulebookOk ? "PASS" : "FAIL"}] ${result.rulebookDetail}`);
-  for (const c of result.checks){
-    lines.push(`  [${receiptStatus(c)}] ${c.receipt_id} (seq ${c.seq})`);
+  const pinnedKeys = new Set(ctx.signers || []);
+  const unpinned = new Set(bundle.receipts.map((r, i) => (pinnedKeys.size && !pinnedKeys.has(r.verdict.authorizer_id) ? i : -1)).filter(i => i >= 0));
+  for (const [i, c] of result.checks.entries()){
+    lines.push(`  [${unpinned.has(i) ? "FAIL" : receiptStatus(c)}] ${c.receipt_id} (seq ${c.seq})`);
+    if (unpinned.has(i)) lines.push("        signer:    authorizer_id is not a pinned issuer key");
     if (!c.allOk){
       if (!c.signatureOk) lines.push("        signature: " + c.signatureDetail);
       if (!c.hashOk) lines.push("        hash:      " + c.hashDetail);
@@ -2343,6 +2377,7 @@ function run(inputs){
       if (!c.walletOk) lines.push("        wallet:    " + c.walletDetail);
       if (!c.pqOk) lines.push("        hybrid:    " + c.pqDetail);
       if (!c.clearanceOk) lines.push("        clearance: " + c.clearanceDetail);
+      if (!c.approvalOk) lines.push("        approval:  " + c.approvalDetail);
       if (!c.idempotencyOk) lines.push("        request id: " + c.idempotencyDetail);
     }
     if (c.pqState === "pass") lines.push("        hybrid signature (Ed25519 + ML-DSA-65) verified, key pinned");
@@ -2350,10 +2385,12 @@ function run(inputs){
     if (c.clearanceState === "pass") lines.push("        clearance: " + c.clearanceDetail);
     else if (c.clearanceState === "rejected") lines.push("        clearance: [REJECTED, hold stays refused] " + c.clearanceDetail);
     else if (c.clearanceState === "unchecked") lines.push("        clearance: [not checked] " + c.clearanceDetail);
+    if (c.approvalState === "pass") lines.push("        approval: " + c.approvalDetail);
+    else if (c.approvalState === "unchecked") lines.push("        approval: [not checked] " + c.approvalDetail);
     if (c.walletState === "pass") lines.push("        wallet proof re-verified offline: " + c.walletDetail);
   }
   for (const [state, line] of side) lines.push(`  [${state === null ? "not checked" : state ? "PASS" : "FAIL"}] ${line}`);
-  const passed = result.checks.filter(c => c.allOk).length;
+  const passed = result.checks.filter((c, i) => c.allOk && !unpinned.has(i)).length;
   const overall = !(allOk && sideOk) ? "FAIL" : uncheckedCount ? `PASS with ${uncheckedCount} unchecked` : "PASS";
   lines.push("checked: " + describeScope(result, ctx, bundle));
   lines.push(`overall: ${overall} (${passed}/${result.checks.length} receipts verified)`);

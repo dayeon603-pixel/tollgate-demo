@@ -78,6 +78,13 @@ def main(base: str, shots: Path) -> int:
         expect(page.locator("#ly-out tbody tr").count() == 6, "sample: six receipts listed")
         expect(page.locator("#ly-out tbody .chip--bad").count() == 0, "sample: no failing chip")
         expect("hybrid ML-DSA-65: 6 receipt(s) under a pinned key" in page.inner_text("#ly-out"), "sample: scope names the hybrid check")
+        expect(not page.is_visible("#ly-stale"), "stale: nothing is marked stale right after a check")
+        page.fill("#ly-logkey", "00" * 32)
+        expect(page.is_visible("#ly-stale") and "earlier inputs" in page.inner_text("#ly-stale"), "stale: changing a pin marks the result as for the earlier inputs")
+        page.click("#ly-check")
+        expect(not page.is_visible("#ly-stale"), "stale: Check again clears the mark")
+        page.fill("#ly-logkey", pins["log_key"])
+        page.click("#ly-check")
         expect(page.locator("#ly-logkey").input_value() == pins["log_key"], "sample: the log key pin is filled in from the sample")
         page.screenshot(path=str(shots / "layers_sample_desktop.png"), full_page=False)
 

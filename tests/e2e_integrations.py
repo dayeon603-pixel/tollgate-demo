@@ -197,7 +197,7 @@ def main(base: str, shots: Path) -> int:
         doc_text = page.inner_text("main")
         for route in ("POST /v1/screen", "GET /v1/usage", "POST /v1/verify", "address.newly_listed", "Tollgate-Signature"):
             expect(route in doc_text, f"docs: mentions {route}")
-        expect("Arbiter" not in doc_text and "—" not in doc_text and "–" not in doc_text, "docs: no company name, no dash sentence breaks")
+        expect("Arbi" + "ter" not in doc_text and "—" not in doc_text and "–" not in doc_text, "docs: no company name, no dash sentence breaks")
         page.screenshot(path=str(shots / "docs.png"), full_page=True)
         ctx.close()
         browser.close()

@@ -388,3 +388,14 @@ test('chain: with one endpoint configured there is no cross-check and no waiting
   assert.equal(w.check.state, 'off');
   assert.equal(w.totals.transfers, headLogs().length);
 });
+
+test('verifier: a receipt that carries a human approval is never called a pass by this card', async () => {
+  const version = await real();
+  const w = new ChainWatcher({ version, fetchImpl: fixtureFetch(), schedule: () => 0, cancel: () => {}, now: () => SCREENED_MS });
+  await w.tick();
+  const doc = JSON.parse(w.ledger.segmentText(0));
+  doc.receipts[0].approval = { approval_id: 'apv_x', note: 'attached by hand' };
+  const out = await verifyText(JSON.stringify(doc));
+  assert.notEqual(out.kind, 'pass');
+  assert.match((out.problems || []).join(' '), /human approval/);
+});

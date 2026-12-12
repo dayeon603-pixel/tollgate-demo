@@ -266,6 +266,8 @@ function readFile(text) {
             problems.push(`Receipt #${i} is not a receipt.`);
             return;
         }
+        if ('approval' in receipt && receipt.approval !== null)
+            problems.push(`Receipt #${i} carries a human approval. This card does not check approvals and will not call such a receipt a pass: open the bundle in the full-bundle card, which does.`);
         for (const key of RECEIPT_KEYS) {
             if (!(key in receipt))
                 problems.push(`Receipt #${i} is missing its "${key}" field.`);

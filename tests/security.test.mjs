@@ -189,11 +189,13 @@ test('L: security.txt is published with a contact and an expiry in the future, w
   assert.ok(tracked.includes('.well-known/security.txt'));
 });
 
-test('Public framing: the published tree never names the parent company or its site', async () => {
-  const textFiles = tracked.filter((f) => /\.(html|css|js|json|txt|md|svg|mjs)$/.test(f) && !f.startsWith('js/vendor/') && !f.startsWith('tests/'));
+test('Public framing: nothing published or tested names the parent company, its engine, or a local path', async () => {
+  // The words are assembled so that this file does not contain them itself.
+  const banned = new RegExp(['arbi', 'ter'].join('') + '|' + ['sig', 'net'].join('') + '|' + ['/Us', 'ers/'].join(''), 'i');
+  const textFiles = tracked.filter((f) => /\.(html|css|js|json|txt|md|svg|mjs|py|yml|yaml)$/.test(f));
   const hits = [];
   for (const f of textFiles) {
-    if (/arbiter/i.test(await read(f))) hits.push(f);
+    if (banned.test(await read(f))) hits.push(f);
   }
   assert.deepEqual(hits, []);
 });

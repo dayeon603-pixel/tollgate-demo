@@ -1,15 +1,15 @@
 """Record the 30-second Tollgate demo workflow: dashboard, palette, screen an address, receipt inspector, evidence.
 
-Usage: python3 workflow_video.py <base-url-ending-in-slash> <out-dir>
+Usage: [TOLLGATE_CHROMIUM=<browser binary>] python3 workflow_video.py <base-url-ending-in-slash> <out-dir>
 Writes <out-dir>/tollgate_workflow.webm and .mp4 (ffmpeg on PATH). No network beyond the base URL.
 """
-import shutil, subprocess, sys, time
+import os, shutil, subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 base, out = sys.argv[1], Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
-SHELL = "/Users/chloekang/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+SHELL = os.environ.get("TOLLGATE_CHROMIUM") or None  # optional path to a Chromium binary; default is Playwright's own
 
 def pause(page, ms):
     page.wait_for_timeout(ms)

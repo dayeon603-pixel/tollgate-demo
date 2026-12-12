@@ -369,3 +369,9 @@ test('docs.html quickstart: every example sends the four fields the kit requires
   }
   assert.ok(!html.includes('TOLLGATE_KEY'), 'one variable name, TOLLGATE_API_KEY, everywhere');
 });
+
+test('docs: the offline check command pins the issuer key and says where the key comes from', async () => {
+  const html = await readFile(new URL('../docs.html', import.meta.url), 'utf8');
+  assert.match(html, /tollgate-verify receipts\.json --rulebook rulebook\.json --signer/);
+  assert.match(html, /channel other than the receipts file/);
+});

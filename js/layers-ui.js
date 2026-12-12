@@ -166,7 +166,22 @@ function failures(result) {
   return items;
 }
 
+const STALE_TEXT = 'An input changed. The result below is for the earlier inputs: press Check again to run it on these.';
+
+/** The result on screen no longer matches the inputs: say so, next to it. */
+function markStale() {
+  if ($('ly-result').dataset.state === 'idle') return;
+  $('ly-stale').textContent = STALE_TEXT;
+  $('ly-stale').hidden = false;
+}
+
+function clearStale() {
+  $('ly-stale').hidden = true;
+  $('ly-stale').textContent = '';
+}
+
 function draw(result) {
+  clearStale();
   const out = $('ly-out');
   if (result.exit === 2) {
     setBanner('fail', 'This input cannot be read, so nothing was verified.', result.lines.join(' '), 'cross');
@@ -269,6 +284,7 @@ function tamper() {
 }
 
 async function openFiles(fileList) {
+  markStale();
   const picked = [...fileList];
   const unknown = [];
   if (state.sample) {
@@ -295,6 +311,7 @@ async function openFiles(fileList) {
 }
 
 function clearAll() {
+  clearStale();
   state.files = {};
   state.names = {};
   state.sample = false;
@@ -314,6 +331,7 @@ export function initLayers() {
   $('ly-tamper').addEventListener('click', tamper);
   $('ly-clear').addEventListener('click', clearAll);
   $('ly-files-input').addEventListener('change', (event) => { openFiles(event.target.files); event.target.value = ''; });
-  for (const id of ['ly-logkey', 'ly-logpq']) $(id).addEventListener('input', () => { $('ly-check').disabled = typeof state.files.bundle !== 'string'; });
+  for (const id of ['ly-signer', 'ly-logkey', 'ly-logpq']) $(id).addEventListener('input', () => { $('ly-check').disabled = typeof state.files.bundle !== 'string'; markStale(); });
+  for (const id of ['ly-hybrid', 'ly-pii']) $(id).addEventListener('change', markStale);
   clearAll();
 }

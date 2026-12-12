@@ -194,7 +194,8 @@ GET /v1/usage?from=2026-11-01&amp;to=2026-11-30&amp;group=month&amp;format=csv</
       <section class="doc__section" aria-labelledby="s-offline">
         <h2 id="s-offline">Check a receipt without Tollgate</h2>
         <p>An examiner does not need an account, this API or your word. Give them the receipts file and the rulebook (the list entries in force). They can open the files in the full-bundle card of Verify receipts in the <a href="app.html">demo workspace</a> (read in the browser, never uploaded), or run the kit's command line verifier on their own machine:</p>
-        <pre class="api" tabindex="0">tollgate-verify receipts.json --rulebook rulebook.json</pre>
+        <pre class="api" tabindex="0">tollgate-verify receipts.json --rulebook rulebook.json --signer &lt;issuer key&gt;</pre>
+        <p>The issuer key is the Ed25519 public key the issuer publishes. Get it from the issuer by a channel other than the receipts file, such as a signed email or their published page: a file signed with a forger's own key is consistent with itself, and only the pinned key says who signed. Without <code>--signer</code> the run ends at exit 3 with the signer reported as not checked.</p>
         <p>It checks the signature, the receipt hash, the chain link and the action binding, then re-screens every payment against the rulebook and requires the same decision. A pass that skipped a check says <code>PASS with N unchecked</code> and exits 3, so a partial check is never read as a full one.</p>
       </section>
 
