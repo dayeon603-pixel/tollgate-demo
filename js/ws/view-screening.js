@@ -94,7 +94,7 @@ export function renderScreening(ctx, root) {
     resultsHost.append(
       h('div', { class: 'card__head' }, h('h3', { class: 'card__title', text: `Results: ${all.length} rows` }), segmented({
         label: 'Filter results', value: st.filter,
-        options: [{ value: 'all', label: 'All', count: all.length }, { value: 'BLOCK', label: 'Hit', count: counts('BLOCK') }, { value: 'HOLD', label: 'Hold', count: counts('HOLD') }, { value: 'ALLOW', label: 'Allow', count: counts('ALLOW') }, { value: 'INVALID', label: 'Invalid', count: counts('INVALID') }],
+        options: [{ value: 'all', label: 'All', count: all.length }, { value: 'BLOCK', label: 'BLOCK', count: counts('BLOCK') }, { value: 'HOLD', label: 'HOLD', count: counts('HOLD') }, { value: 'ALLOW', label: 'ALLOW', count: counts('ALLOW') }, { value: 'INVALID', label: 'Invalid', count: counts('INVALID') }],
         onChange: (v) => { st.filter = v; st.page = 0; drawResults(); },
       }), h('button', { type: 'button', class: 'btn', on: { click: () => download('tollgate-batch-results.csv', resultsCsv(all), 'text/csv') } }, icon('download'), 'Export CSV')),
       dataTable({

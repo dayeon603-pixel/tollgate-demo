@@ -1,0 +1,11 @@
+.ex__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.ex__out { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; line-height: 1.5; }
+.ex__out[data-state="pass"] { border-color: var(--allow); }
+.ex__out[data-state="fail"] { border-color: var(--block); }
+.ex__out strong { font-weight: 650; }
+.ex__out ul { margin: 8px 0 0; padding-left: 1.2em; }
+.ex__file { display: block; margin-top: 12px; font-weight: 600; }
+.tour { list-style: none; margin: 32px 0; padding: 0; display: grid; gap: 16px; }
+.tour__step { padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; }
+.tour__step h2 { margin: 4px 0 8px; font-size: 20px; }
+.tour__meta { margin: 0; font-size: 13px; color: var(--dim); }

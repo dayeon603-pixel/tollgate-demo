@@ -94,7 +94,7 @@ export function shortAddr(address) {
 
 export const KIND_LABELS = { hit: 'List hit', hold: 'Policy hold', lookback: 'Lookback hit', watchlist: 'Watchlist hit' };
 export const STATUS_LABELS = { open: 'Open', in_review: 'In review', escalated: 'Escalated', cleared: 'Cleared', confirmed: 'Confirmed' };
-export const OUTCOME_LABELS = { ALLOW: 'Allow', HOLD: 'Hold', BLOCK: 'Hit' };
+export const OUTCOME_LABELS = { ALLOW: 'ALLOW', HOLD: 'HOLD', BLOCK: 'BLOCK' };
 
 /** Status chip. Colour is never the only signal: each status has a word and a distinct shape. */
 export function statusChip(alert) {

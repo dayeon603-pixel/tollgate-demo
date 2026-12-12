@@ -242,7 +242,7 @@ export function packHtml(pack) {
     `<p class="demo"><strong>Demo.</strong> ${escapeHtml(pack.demo_notice)}</p>`,
     `<h2>Summary</h2>${table(['Item', 'Count'], [
       ['Receipts in scope', pack.selection.count], ['Screening decisions in scope', pack.decisions.length],
-      ['Allow / Hold / Hit (payments)', `${o.allow} / ${o.hold} / ${o.block}`], ['Cases in scope', pack.cases.length],
+      ['ALLOW / HOLD / BLOCK (payments)', `${o.allow} / ${o.hold} / ${o.block}`], ['Cases in scope', pack.cases.length],
       ['Approvals in scope', pack.approvals.length], ['Ledger segments included', pack.segments.length],
     ])}`,
     `<h2>Integrity</h2><p>Pack digest (SHA-256): <code>${escapeHtml(pack.pack_digest)}</code></p>

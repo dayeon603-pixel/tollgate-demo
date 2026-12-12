@@ -153,7 +153,7 @@ function usageCard(ctx) {
       return;
     }
     host.append(
-      kv([['Unit', 'One signed screening decision'], ['Screened in range', String(report.totals.screened)], ['Allow / Hold / Hit', `${report.totals.allow} / ${report.totals.hold} / ${report.totals.block}`]]),
+      kv([['Unit', 'One signed screening decision'], ['Screened in range', String(report.totals.screened)], ['ALLOW / HOLD / BLOCK', `${report.totals.allow} / ${report.totals.hold} / ${report.totals.block}`]]),
       dataTable({
         caption: 'Usage', rows: [...report.rows].reverse(), rowKey: (r) => `${r.period}|${r.meter}`,
         empty: empty('No screenings in this range.'),
@@ -162,9 +162,9 @@ function usageCard(ctx) {
           { label: 'Who', render: (r) => (r.kind === 'api_key' ? `${r.key_name} (${r.meter})` : r.kind === 'console' ? ws.user(r.meter.slice(8))?.name ?? r.meter : KIND_LABELS[r.kind]) },
           { label: 'Source', render: (r) => KIND_LABELS[r.kind] },
           { label: 'Screened', num: true, render: (r) => String(r.screened) },
-          { label: 'Allow', num: true, render: (r) => String(r.allow) },
-          { label: 'Hold', num: true, render: (r) => String(r.hold) },
-          { label: 'Hit', num: true, render: (r) => String(r.block) },
+          { label: 'ALLOW', num: true, render: (r) => String(r.allow) },
+          { label: 'HOLD', num: true, render: (r) => String(r.hold) },
+          { label: 'BLOCK', num: true, render: (r) => String(r.block) },
         ],
       }));
   };

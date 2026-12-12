@@ -15,7 +15,7 @@ const ADDRESS_LIMIT = 5;
 export const GO_TO = [
   ['chain', 'Live chain'], ['dashboard', 'Dashboard'], ['live', 'Demo stream'], ['screening', 'Screen addresses'], ['alerts', 'Alerts'], ['graph', 'Counterparties'],
   ['monitoring', 'Monitoring'], ['lists', 'List versions'], ['archive', 'List archive'], ['explorer', 'Receipt explorer'], ['receipts', 'Verify receipts'], ['evidence', 'Evidence packs'],
-  ['proofgap', 'Proof gap'], ['network', 'Network'], ['policy', 'Policy and roles'], ['activity', 'Activity log'], ['integrations', 'Integrations'], ['settings', 'Settings'],
+  ['network', 'Network'], ['policy', 'Policy and roles'], ['activity', 'Activity log'], ['integrations', 'Integrations'], ['settings', 'Settings'],
   ['start', 'Get started'], ['api', 'API examples'], ['about', 'How it runs'],
 ];
 

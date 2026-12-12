@@ -92,11 +92,28 @@ code, .mono { font-family: var(--mono); letter-spacing: 0; }
 .foot__links { border-top: 0.5px solid var(--line); }
 .foot__links a { font-size: 12px; color: var(--dim) !important; }
 
-@media (max-width: 720px) {
-  .nav__inner { height: var(--nav-h); gap: 16px; }
-  .nav__links { gap: 18px; }
-  .nav__links a[href="app.html"] { color: #fff; font-weight: 600; }
+/* Mobile menu: the toggle is hidden on wide screens; without js/menu.js the links stay in view and wrap. */
+.nav__toggle { display: none; margin-left: auto; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #f5f5f7; cursor: pointer; align-items: center; justify-content: center; }
+.nav__bars, .nav__bars::before, .nav__bars::after { display: block; width: 18px; height: 2px; border-radius: 1px; background: currentColor; }
+.nav__bars { position: relative; }
+.nav__bars::before, .nav__bars::after { content: ""; position: absolute; left: 0; }
+.nav__bars::before { top: -6px; }
+.nav__bars::after { top: 6px; }
+.nav[data-open] .nav__bars { background: transparent; }
+.nav[data-open] .nav__bars::before { top: 0; transform: rotate(45deg); }
+.nav[data-open] .nav__bars::after { top: 0; transform: rotate(-45deg); }
+.nav__links a[aria-current="page"] { color: #fff; }
+@media (max-width: 900px) {
+  .nav__inner { height: var(--nav-h); gap: 12px; flex-wrap: wrap; }
+  .nav__links { flex-wrap: wrap; gap: 6px 18px; flex-basis: 100%; margin: 0; padding: 4px 0 10px; }
+  html[data-menu="js"] .nav__toggle { display: inline-flex; }
+  html[data-menu="js"] .nav__links { display: none; }
+  html[data-menu="js"] .nav[data-open] .nav__links { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  html[data-menu="js"] .nav[data-open] .nav__inner { height: auto; padding-bottom: 8px; }
+  html[data-menu="js"] .nav__links a { padding: 12px 0; min-height: 44px; font-size: 16px; border-top: 0.5px solid rgba(255, 255, 255, 0.12); }
+  html[data-menu="js"] .nav__links .nav__cta { margin-top: 8px; justify-content: center; border-top: 0; }
 }
+@media (prefers-reduced-motion: no-preference) { .nav__bars, .nav__bars::before, .nav__bars::after { transition: transform 0.15s, top 0.15s, background 0.15s; } }
 
 /* Links inside running text are told apart by more than colour. */
 .doc .doc__section p a:not(.btn), .doc .doc__draft a:not(.btn), .doc .doc__lead a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }

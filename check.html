@@ -15,27 +15,30 @@
   <link rel="stylesheet" href="css/showcase.css">
   <link rel="stylesheet" href="css/check.css">
   <script type="module" src="js/check-ui.js"></script>
+  <script type="module" src="js/menu.js"></script>
 </head>
 <body class="sc">
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav">
     <div class="wrap nav__inner">
-      <a class="brand" href="index.html" aria-label="Tollgate home">
-        <span class="brand__mark" id="brand-mark"></span>
+      <a class="brand" href="./" aria-label="Tollgate home">
+        <img src="favicon.svg" alt="" width="22" height="22">
         <span>Tollgate</span>
       </a>
-      <nav class="nav__links" aria-label="Main">
+      <button type="button" class="nav__toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+        <span class="nav__bars" aria-hidden="true"></span>
+      </button>
+      <nav class="nav__links" id="nav-links" aria-label="Main">
+        <a href="tour.html">Tour</a>
         <a href="check.html" aria-current="page">Check an address</a>
+        <a href="examiner.html">Examiner</a>
         <a href="features.html">Features</a>
-        <a href="index.html#product">Product</a>
-        <a href="index.html#how">How it works</a>
-        <a href="index.html#integrate">Integrate</a>
         <a href="docs.html">API</a>
         <a href="app.html">Try it</a>
-        <a href="signin.html">Sign in</a>
+        <a class="nav__signin" href="signin.html">Sign in</a>
+        <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Early access</a>
       </nav>
-      <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Join the waitlist</a>
     </div>
   </header>
 
@@ -121,12 +124,14 @@
         <a href="mailto:dayeon603@gmail.com">dayeon603@gmail.com</a>
       </div>
       <nav class="foot__links" aria-label="Site">
-        <a href="./#product">Product</a>
+        <a href="index.html#product">Product</a>
+        <a href="tour.html">Tour</a>
         <a href="check.html">Check an address</a>
+        <a href="examiner.html">Examiner</a>
         <a href="features.html">Features</a>
         <a href="app.html">Try it</a>
         <a href="contact.html">Contact</a>
-        <a href="waitlist.html">Waitlist</a>
+        <a href="waitlist.html">Early access</a>
         <a href="report.html">Report a problem</a>
         <a href="docs.html">API</a>
         <a href="faq.html">FAQ</a>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Two-minute tour · Tollgate</title>
+  <meta name="description" content="Five steps, about two minutes: screen an address, open the signed receipt, break it, check it as an examiner, and clear a match with two people.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/site-apple.css">
+  <link rel="stylesheet" href="css/examiner.css">
+  <script type="module" src="js/menu.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="./" aria-label="Tollgate home">
+        <img src="favicon.svg" alt="" width="22" height="22">
+        <span>Tollgate</span>
+      </a>
+      <button type="button" class="nav__toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+        <span class="nav__bars" aria-hidden="true"></span>
+      </button>
+      <nav class="nav__links" id="nav-links" aria-label="Main">
+        <a href="tour.html" aria-current="page">Tour</a>
+        <a href="check.html">Check an address</a>
+        <a href="examiner.html">Examiner</a>
+        <a href="features.html">Features</a>
+        <a href="docs.html">API</a>
+        <a href="app.html">Try it</a>
+        <a class="nav__signin" href="signin.html">Sign in</a>
+        <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Early access</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="doc">
+    <div class="wrap doc__wrap">
+      <h1 class="doc__title">Two-minute tour</h1>
+      <p class="doc__lead">Five steps through the core flow: a check, its signed receipt, a broken record, the examiner&rsquo;s check, and a two-person clearance. Times are our estimates for a first visit. Everything runs in your browser on made-up payments and a public demo key.</p>
+      <ol class="tour">
+        <li class="tour__step">
+          <p class="tour__meta">Step 1 of 5 · about 25 seconds</p>
+          <h2>Screen an address</h2>
+          <p>Open the check page and press one of the example addresses from the OFAC list. You get the decision, <strong>BLOCK</strong> for a listed address and <strong>ALLOW</strong> for any other, with a signed receipt.</p>
+          <p><a class="btn btn--primary btn--sm" href="check.html">Check an address</a></p>
+        </li>
+        <li class="tour__step">
+          <p class="tour__meta">Step 2 of 5 · about 20 seconds</p>
+          <h2>Read the receipt</h2>
+          <p>On the same page, press &ldquo;Verify this receipt&rdquo;. The receipt names the list version and fingerprint it used, the time, and the hash of the receipt before it.</p>
+        </li>
+        <li class="tour__step">
+          <p class="tour__meta">Step 3 of 5 · about 25 seconds</p>
+          <h2>Break a record</h2>
+          <p>On the examiner page, change an amount, flip a decision, remove a receipt or reorder them. The check names what fails.</p>
+          <p><a class="btn btn--primary btn--sm" href="examiner.html#ex-tamper-h">See what breaks</a></p>
+        </li>
+        <li class="tour__step">
+          <p class="tour__meta">Step 4 of 5 · about 25 seconds</p>
+          <h2>Check it as an examiner</h2>
+          <p>Verify the receipt file the way an examiner would, on their own machine, with no access to the firm&rsquo;s systems.</p>
+          <p><a class="btn btn--primary btn--sm" href="examiner.html#ex-run-h">Verify the file</a></p>
+        </li>
+        <li class="tour__step">
+          <p class="tour__meta">Step 5 of 5 · about 20 seconds</p>
+          <h2>Clear a match with two people</h2>
+          <p>In the workspace, open Alerts. A match cannot be cleared by the person who proposed clearing it, and each step is signed into a receipt.</p>
+          <p><a class="btn btn--primary btn--sm" href="app.html#alerts">Open Alerts</a></p>
+        </li>
+      </ol>
+      <p class="doc__draft">Want to try it on your own payment flow? Tollgate is self-hosted and in early access. <a href="waitlist.html">Ask for early access</a> or <a href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">request a walkthrough</a>.</p>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot__inner">
+        <a class="brand brand--foot" href="./"><img src="favicon.svg" alt="" width="22" height="22"><span>Tollgate</span></a>
+        <p>Dayeon Kang, Founder</p>
+        <a href="mailto:dayeon603@gmail.com">dayeon603@gmail.com</a>
+      </div>
+      <nav class="foot__links" aria-label="Site">
+        <a href="index.html#product">Product</a>
+        <a href="tour.html">Tour</a>
+        <a href="check.html">Check an address</a>
+        <a href="examiner.html">Examiner</a>
+        <a href="features.html">Features</a>
+        <a href="app.html">Try it</a>
+        <a href="contact.html">Contact</a>
+        <a href="waitlist.html">Early access</a>
+        <a href="report.html">Report a problem</a>
+        <a href="docs.html">API</a>
+        <a href="faq.html">FAQ</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <title>Tollgate · Signed proof of sanctions checks for stablecoins</title>
-  <meta name="description" content="Every screening decision gets a signed receipt showing which sanctions list was checked, and when. Anyone can verify it offline.">
+  <title>Tollgate · A signed receipt for every sanctions check</title>
+  <meta name="description" content="Tollgate runs inside your payment flow and signs a record of which sanctions list it checked and what it decided. Your examiner verifies the records on their own machine.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/site.css">
@@ -18,6 +18,7 @@
   <script type="module" src="js/site.js"></script>
   <script type="module" src="js/check-ui.js"></script>
   <script type="module" src="js/integrate.js"></script>
+  <script type="module" src="js/menu.js"></script>
 </head>
 <body class="sc">
   <a class="skip" href="#main">Skip to content</a>
@@ -25,20 +26,22 @@
   <header class="nav">
     <div class="wrap nav__inner">
       <a class="brand" href="./" aria-label="Tollgate home">
-        <span class="brand__mark" id="brand-mark"></span>
+        <img src="favicon.svg" alt="" width="22" height="22">
         <span>Tollgate</span>
       </a>
-      <nav class="nav__links" aria-label="Main">
-        <a href="#check">Check an address</a>
+      <button type="button" class="nav__toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+        <span class="nav__bars" aria-hidden="true"></span>
+      </button>
+      <nav class="nav__links" id="nav-links" aria-label="Main">
+        <a href="tour.html">Tour</a>
+        <a href="check.html">Check an address</a>
+        <a href="examiner.html">Examiner</a>
         <a href="features.html">Features</a>
-        <a href="#product">Product</a>
-        <a href="#how">How it works</a>
-        <a href="#integrate">Integrate</a>
         <a href="docs.html">API</a>
         <a href="app.html">Try it</a>
-        <a href="signin.html">Sign in</a>
+        <a class="nav__signin" href="signin.html">Sign in</a>
+        <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Early access</a>
       </nav>
-      <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Join the waitlist</a>
     </div>
   </header>
 
@@ -48,11 +51,12 @@
       <div class="tg-wrap tg-hero__grid">
         <div class="hero__copy tg-hero__copy">
           <span class="tg-hero__mark" id="hero-mark"></span>
-          <h1>Signed proof of sanctions checks for stablecoins.</h1>
-          <p class="tg-lead">Every screening decision gets a signed receipt that names the list it was checked against, and when. Anyone can verify it offline.</p>
+          <p class="tg-eyebrow">For teams that automate stablecoin payouts</p>
+          <h1>A signed receipt for every sanctions check, before the money moves.</h1>
+          <p class="tg-lead">Tollgate runs inside your payment flow and signs a record of which list it checked and what it decided. Your examiner verifies the records on their own machine.</p>
           <p class="tg-cta">
-            <a class="tg-pill" href="#check">Check an address</a>
-            <a class="tg-link" href="app.html">Open the workspace</a>
+            <a class="tg-pill" href="tour.html">Try the demo</a>
+            <a class="tg-link" href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">Request a walkthrough</a>
           </p>
         </div>
 
@@ -60,38 +64,60 @@
           <ol class="tg-verbs" aria-label="What happens to every payment">
             <li>Screen</li><li>Sign</li><li>Chain</li><li>Verify</li>
           </ol>
-          <div class="rcpt" aria-label="Sample receipt rcpt:d1">
+          <div class="rcpt" aria-label="Receipt for a payment that matched the list" id="hero-card">
             <div class="rcpt__head">
               <div>
                 <p class="rcpt__label">Receipt</p>
-                <p class="rcpt__id"><span class="mono">rcpt:d1</span>, sequence 0</p>
+                <p class="rcpt__id"><span class="mono" id="hero-rid">Loading</span>, sequence 0</p>
               </div>
-              <span class="chip chip--block">Block</span>
+              <span class="chip chip--neutral" id="hero-chip">Loading</span>
             </div>
             <dl class="rcpt__fields">
-              <div><dt>Address checked</dt><dd class="mono">0x43fa21d9…5aa5f0a93</dd></div>
-              <div><dt>Amount</dt><dd>$1,000</dd></div>
-              <div><dt>Matched entry</dt><dd class="mono">SDN-ETH-43fa21d9</dd></div>
-              <div><dt>List version</dt><dd class="mono">SDN-MIRROR-32610f3fd32b</dd></div>
-              <div><dt>List fingerprint</dt><dd class="mono">2bb34b1d…53d0a4bd</dd></div>
-              <div><dt>Checked at</dt><dd>2023-08-24 09:00:00 UTC</dd></div>
+              <div><dt>Address checked</dt><dd class="mono" id="hero-address">-</dd></div>
+              <div><dt>Amount</dt><dd id="hero-amount">-</dd></div>
+              <div><dt>Matched entry</dt><dd class="mono" id="hero-entry">-</dd></div>
+              <div><dt>List version</dt><dd class="mono" id="hero-version">-</dd></div>
+              <div><dt>List fingerprint</dt><dd class="mono" id="hero-print">-</dd></div>
+              <div><dt>Checked at</dt><dd id="hero-time">-</dd></div>
             </dl>
             <div class="rcpt__sig">
               <span class="rcpt__sig-label">Ed25519 signature</span>
-              <code class="mono">acaa7ef1c83b4f3f…56d70f801</code>
+              <code class="mono" id="hero-sig">-</code>
               <span class="tg-stamp" aria-hidden="true">Signed</span>
             </div>
             <div class="rcpt__status" id="hero-status" data-state="idle" role="status" aria-live="polite">
-              <span class="dot" aria-hidden="true"></span><span id="hero-status-text">Signed with the public sample key</span>
+              <span class="dot" aria-hidden="true"></span><span id="hero-status-text">Signed with the public demo key</span>
             </div>
           </div>
-          <ol class="chain" aria-label="Hash chain of the three sample receipts">
-            <li class="chain__node"><span class="chain__seq">Receipt 0</span><span class="chip chip--block chip--xs">Block</span><code class="mono">9f2e3e2e…</code></li>
-            <li class="chain__node"><span class="chain__seq">Receipt 1</span><span class="chip chip--allow chip--xs">Allow</span><code class="mono">6743fd1b…</code></li>
-            <li class="chain__node"><span class="chain__seq">Receipt 2</span><span class="chip chip--block chip--xs">Block</span><code class="mono">b1ad5fc6…</code></li>
-          </ol>
-          <figcaption class="tg-fine">The three-receipt sample file, checked by the real verifier in this browser as the page loads. Payments are made up; the key is a public demo key.</figcaption>
+          <ol class="chain" id="hero-chain" aria-label="Hash chain of the three receipts"></ol>
+          <figcaption class="tg-fine">Three receipts made by this site&rsquo;s own screening code (<span class="mono">data/hero_receipts.json</span>, one address on the OFAC list published 10/21/2026 and fetched 2026-10-27, and two placeholders), checked by the real verifier in this browser as the page loads. The payments are made up; the key is a public demo key.</figcaption>
         </figure>
+      </div>
+    </section>
+
+    <!-- Today / With Tollgate -->
+    <section class="tg-compare tg-paper" id="why" aria-labelledby="why-title">
+      <div class="tg-wrap">
+        <h2 id="why-title">What changes for your examiner.</h2>
+        <div class="tg-compare__grid">
+          <div class="tg-compare__col">
+            <h3>Today</h3>
+            <ul>
+              <li>The screen runs, the payment moves, and the result sits in a log your own team can edit.</li>
+              <li>Asked which list version cleared a payment last spring, you reconstruct it from tickets and exports.</li>
+              <li>The examiner has to trust what you show them.</li>
+            </ul>
+          </div>
+          <div class="tg-compare__col tg-compare__col--with">
+            <h3>With Tollgate</h3>
+            <ul>
+              <li>Every check is signed at the moment it is made, with the list version and fingerprint inside.</li>
+              <li>Each receipt carries the hash of the one before it, so a removed or edited record breaks the chain.</li>
+              <li>The examiner runs the verifier on their own machine and gets <strong>pass</strong> or <strong>fail</strong>. <a class="tg-link" href="examiner.html">See the examiner&rsquo;s view</a>.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="tg-fine">Every check ends in one of three decisions: <strong>ALLOW</strong> (pay), <strong>HOLD</strong> (a policy rule needs a person, for example missing originator details at or above a threshold) or <strong>BLOCK</strong> (the address is on the list). Tollgate records and decides. Your system acts on it.</p>
       </div>
     </section>
 
@@ -192,10 +218,10 @@
         <p class="tg-lead rise">Each receipt carries the hash of the one before it. Remove, reorder or edit one and every later link breaks.</p>
       </div>
       <div class="tg-ledger__rail">
-        <ol class="tg-ledger__strip" id="tg-ledger" aria-label="The receipts in the sample file"></ol>
+        <ol class="tg-ledger__strip" id="tg-ledger" aria-label="The receipts in the hero file"></ol>
         <p class="tg-fine tg-wrap" id="tg-ledger-empty">The sample receipts appear here when the page can read the sample file.</p>
       </div>
-      <p class="tg-fine tg-wrap">The three receipts in the sample file, read as this page loads. Matching colours mark each receipt&rsquo;s hash and the copy the next receipt holds.</p>
+      <p class="tg-fine tg-wrap">The three receipts of the hero file, read as this page loads. Matching colours mark each receipt&rsquo;s hash and the copy the next receipt holds.</p>
     </section>
 
     <!-- Clearing: a full-bleed screen -->
@@ -251,7 +277,6 @@
           <h2 class="rise" id="numbers-title">What the record shows.</h2>
           <dl class="tg-facts">
             <div class="tg-fact rise"><dt class="sr">What public data can&rsquo;t show</dt><dd><p>Public data can&rsquo;t show <strong>which list version</strong> a firm&rsquo;s screen used, or that an allow was made on the list in force.</p><p class="tg-basis">Basis: OFAC&rsquo;s Sanctions List Service times each list publication, so the order of an issuer&rsquo;s freeze against a listing can be checked without Tollgate. A firm&rsquo;s own screening decisions are not public.</p></dd></div>
-            <div class="tg-fact rise"><dt class="sr">45,933</dt><dd><p><strong>45,933</strong> receipts were produced on public transfers, and every one verified offline.</p><p class="tg-basis">Basis: 2.77 hours of public transfers.</p></dd></div>
             <div class="tg-fact rise" id="stat-live" hidden><dt class="sr">Verify time</dt><dd><p>This browser verified the sample chain in <strong><span id="stat-live-ms">0</span> ms</strong>.</p><p class="tg-basis">Basis: measured just now on this device by the real verifier.</p></dd></div>
           </dl>
         </div>
@@ -387,16 +412,29 @@ curl -s http://127.0.0.1:8700/v1/verify -H "Content-Type: application/json" --da
       </div>
     </section>
 
-    <!-- Closer -->
-    <section class="tg-closer tg-paper" aria-labelledby="cta-title">
+    <!-- Where this goes -->
+    <section class="tg-goes tg-night" id="goes" aria-labelledby="goes-title">
+      <span class="tg-joint tg-joint--chain" aria-hidden="true"></span>
+      <div class="tg-wrap tg-split-head">
+        <h2 class="rise" id="goes-title">Where this goes.</h2>
+        <div class="rise">
+          <p class="tg-lead">Payments started by software and by AI agents need the same checkpoint: a check that runs before the money moves, and a record an outsider can verify.</p>
+          <p class="tg-lead"><span class="chip chip--neutral chip--xs">Planned</span> Agent-payment integration is planned. It is not built, and no agent uses Tollgate today. What exists now is the screening, signing, chaining and verification shown on this page.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pilot -->
+    <section class="tg-closer tg-paper" id="pilot" aria-labelledby="cta-title">
       <span class="tg-joint tg-joint--verify" aria-hidden="true"></span>
       <div class="tg-wrap tg-closer__in">
-        <h2 class="rise" id="cta-title">Check a receipt yourself.</h2>
-        <p class="tg-lead rise">Verify the sample chain in your browser, then try tampering with it. A demo on sample data with a public demo key.</p>
+        <h2 class="rise" id="cta-title">Early access for stablecoin payment teams.</h2>
+        <p class="tg-lead rise">Tollgate is self-hosted: it runs on your own servers and your keys stay with you. We are taking a small number of stablecoin payment teams into early access. Bring a payout flow and your examiner&rsquo;s questions.</p>
         <p class="tg-cta rise">
-          <a class="tg-pill" href="app.html">Try the receipt check</a>
+          <a class="tg-pill" href="waitlist.html">Ask for early access</a>
           <a class="tg-link" href="mailto:dayeon603@gmail.com?subject=Tollgate%20walkthrough%20request">Request a walkthrough</a>
         </p>
+        <p class="tg-fine rise">Building payment agents? We would like to talk about the checkpoint they need, as a design partner. <a class="tg-link" href="contact.html">Get in touch</a>.</p>
       </div>
     </section>
   </main>
@@ -409,12 +447,14 @@ curl -s http://127.0.0.1:8700/v1/verify -H "Content-Type: application/json" --da
         <a href="mailto:dayeon603@gmail.com">dayeon603@gmail.com</a>
       </div>
       <nav class="foot__links" aria-label="Site">
-        <a href="./#product">Product</a>
+        <a href="index.html#product">Product</a>
+        <a href="tour.html">Tour</a>
         <a href="check.html">Check an address</a>
+        <a href="examiner.html">Examiner</a>
         <a href="features.html">Features</a>
         <a href="app.html">Try it</a>
         <a href="contact.html">Contact</a>
-        <a href="waitlist.html">Waitlist</a>
+        <a href="waitlist.html">Early access</a>
         <a href="report.html">Report a problem</a>
         <a href="docs.html">API</a>
         <a href="faq.html">FAQ</a>

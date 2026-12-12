@@ -101,7 +101,7 @@ async function init() {
       const item = el('li', { cls: `ck__node${shown && shown.seq === receipt.seq ? ' is-current' : ''}` });
       item.append(
         el('span', { cls: 'ck__node-seq', text: `#${receipt.seq + 1}` }),
-        el('span', { cls: `chip chip--xs ${blocked ? 'chip--block' : 'chip--allow'}`, text: blocked ? 'Block' : 'Allow' }),
+        el('span', { cls: `chip chip--xs ${blocked ? 'chip--block' : 'chip--allow'}`, text: blocked ? 'BLOCK' : 'ALLOW' }),
         el('code', { cls: 'mono', text: `${receipt.this_hash.slice(0, NODE_HASH)}…` }),
       );
       list.append(item);
@@ -117,7 +117,7 @@ async function init() {
     const blocked = result.outcome === 'BLOCK';
     card.dataset.state = blocked ? 'block' : 'allow';
     $('ck-chip').className = `chip ${blocked ? 'chip--block' : 'chip--allow'}`;
-    $('ck-chip').textContent = blocked ? 'Block' : 'Allow';
+    $('ck-chip').textContent = blocked ? 'BLOCK' : 'ALLOW';
     $('ck-verdict').textContent = blocked ? 'Listed: block' : 'Not on the list';
     $('ck-rid').textContent = receipt ? `${receipt.receipt_id}, sequence ${receipt.seq}` : 'not signed';
     $('ck-f-address').textContent = result.address;

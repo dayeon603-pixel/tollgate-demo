@@ -35,31 +35,28 @@ function quickActions() {
     card('list', null, 'Lists', 'lists'), card('pack', null, 'Evidence packs', 'evidence'));
 }
 
-/** "Why this compounds": four tiles that link to the receipt network, the list archive, the gate and the proof gap. The long sentences go to the Methods drawer. */
+/** "Why this compounds": three tiles that link to the receipt network, the list archive, and the gate. The long sentences go to the Methods drawer. */
 function compounds(ctx) {
   const { ws } = ctx;
   const net = networkSummary(ws);
   const gate = gateSummary(ws);
-  const notes = { archive: h('p', { class: 'm-note', id: 'cp-archive-n' }), proof: h('p', { class: 'm-note', id: 'cp-proof-n' }) };
+  const notes = { archive: h('p', { class: 'm-note', id: 'cp-archive-n' }) };
   const tile = (id, route, label, value, sub, tag, params = {}) => h('a', { class: 'compound', id, href: `#${route}`, on: { click: () => ctx.setParams(route, params) } },
     h('span', { class: 'compound__label', text: label }), h('span', { class: 'compound__value', id: `${id}-v`, text: value }), h('span', { class: 'compound__sub', id: `${id}-s`, text: sub }), tag);
   const archive = tile('cp-archive', 'archive', 'History nobody can backfill', '...', 'Time-stamped OFAC postings', chip('Real data', 'ok'));
-  const proof = tile('cp-proof', 'proofgap', 'Public proof gap', 'Retired', 'An earlier figure was wrong', chip('Retired', 'neutral'));
   void loadMoatData('archive').then((a) => {
     archive.querySelector('#cp-archive-v').textContent = `${a.postings.length} postings`;
     archive.querySelector('#cp-archive-s').textContent = `${a.live_proof.anchored} of ${a.live_proof.receipts} receipts anchored`;
     notes.archive.textContent = `History nobody can backfill: ${a.postings.length} OFAC postings time-stamped, real. ${a.live_proof.anchored} of ${a.live_proof.receipts} receipts anchored in Bitcoin blocks. Real.`;
   }).catch(() => { archive.querySelector('#cp-archive-v').textContent = 'unavailable'; });
-  notes.proof.textContent = 'Public proof gap: retired. An earlier figure read only OFAC\u2019s dated recent-actions pages. OFAC\u2019s timed Sanctions List Service orders the USDC freezes.';
   return h('section', { class: 'compounds', id: 'dash-compounds', 'aria-labelledby': 'dash-compounds-h' },
     h('h2', { class: 'compounds__title', id: 'dash-compounds-h', text: 'Network and proof' }),
     h('div', { class: 'compounds__grid' },
       tile('cp-network', 'network', 'Re-screens avoided via accepted receipts (demo)', formatNumber(net.avoided), `${net.pinned} members pinned, ${net.rescreened} inbound`, chip('Demo data', 'neutral')),
       archive,
-      tile('cp-gate', 'network', 'Payment gate (demo)', `${formatNumber(gate.released)} released`, `${formatNumber(gate.blocked)} blocked`, chip('Demo data', 'neutral'), { focus: 'nw-gate' }),
-      proof),
+      tile('cp-gate', 'network', 'Payment gate (demo)', `${formatNumber(gate.released)} released`, `${formatNumber(gate.blocked)} blocked`, chip('Demo data', 'neutral'), { focus: 'nw-gate' })),
     h('p', { class: 'm-note', text: 'Re-screens avoided counts inbound payments whose receipts were accepted from pinned demo members instead of being screened again. The payment gate releases a payment only with a fresh, clear receipt; the blocked count is payments with a missing, stale or unclear receipt.' }),
-    notes.archive, notes.proof);
+    notes.archive);
 }
 
 export function renderDashboard(ctx, root) {
@@ -77,9 +74,9 @@ export function renderDashboard(ctx, root) {
 
   root.append(
     h('dl', { class: 'rec', id: 'dash-rec' },
-      field(`Screened, ${range.window}`, s.total, `${s.allow} allowed`, 'explorer', ctx, { count: true }),
-      field('Held', s.hold, pct(s.hold, s.total), 'alerts', ctx, { count: true }),
-      field('Hits', s.block, pct(s.block, s.total), 'alerts', ctx, { count: true }),
+      field(`Screened, ${range.window}`, s.total, `${s.allow} ALLOW`, 'explorer', ctx, { count: true }),
+      field('HOLD', s.hold, pct(s.hold, s.total), 'alerts', ctx, { count: true }),
+      field('BLOCK', s.block, pct(s.block, s.total), 'alerts', ctx, { count: true }),
       field('Open alerts', s.openAlerts, `${s.awaitingApproval} awaiting approval`, 'alerts', ctx, { count: true }),
       field('List in force', s.listVersion ? s.listVersion.label : 'none', `${s.listVersion?.real ? 'OFAC' : 'demo'}${s.listChangedAt ? `, ${formatDate(s.listChangedAt)}` : ''}`, 'lists', ctx),
       field('Chain', `${s.receipts} receipts`, `${s.segments} segments`, 'explorer', ctx, { mono: true })),
@@ -89,7 +86,7 @@ export function renderDashboard(ctx, root) {
 
   const volumeChart = createChart({
     id: 'c-volume', integerAxis: true, title: `Screenings per ${range.per} over the ${range.name}: ${s.allow} allow, ${s.hold} hold, ${s.block} hit.`, kind: 'bars', stacked: true, height: 210,
-    series: [{ key: 'allow', label: 'Allow', cls: 'allow' }, { key: 'hold', label: 'Hold', cls: 'hold' }, { key: 'block', label: 'Hit', cls: 'block', pattern: true }],
+    series: [{ key: 'allow', label: 'ALLOW', cls: 'allow' }, { key: 'hold', label: 'HOLD', cls: 'hold' }, { key: 'block', label: 'BLOCK', cls: 'block', pattern: true }],
     xFmt: (t, long) => bucketLabel(rangeKey, t, long, settings), tableLabel: `${sentence(range.per)} (${zoneName()})`, valueFmt: (v) => formatNumber(v ?? 0),
     markers: markers.map((m) => ({ t: Date.parse(`${m.date}T00:00:00Z`), label: m.label })),
   });
@@ -147,6 +144,6 @@ export function renderDashboard(ctx, root) {
     ],
   }));
   const spark = h('div', { class: 'sparkrow' },
-    sparkCard('Screened', trend('total'), 'allow', s.total), sparkCard('Held', trend('hold'), 'hold', s.hold), sparkCard('Hits', trend('block'), 'block', s.block));
+    sparkCard('Screened', trend('total'), 'allow', s.total), sparkCard('HOLD', trend('hold'), 'hold', s.hold), sparkCard('BLOCK', trend('block'), 'block', s.block));
   root.append(ledgerNote, h('div', { class: 'cols' }, needs, activity), chainHero(ctx), h('div', { class: 'cols' }, newestCard, status), spark, volume, compounds(ctx), ledger);
 }

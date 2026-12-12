@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>For examiners · Tollgate</title>
+  <meta name="description" content="How an examiner checks Tollgate records on their own machine: verify a receipt file, see what breaks when a record is changed, and check an evidence pack.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/site-apple.css">
+  <link rel="stylesheet" href="css/examiner.css">
+  <script type="module" src="js/examiner-ui.js"></script>
+  <script type="module" src="js/menu.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="./" aria-label="Tollgate home">
+        <img src="favicon.svg" alt="" width="22" height="22">
+        <span>Tollgate</span>
+      </a>
+      <button type="button" class="nav__toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+        <span class="nav__bars" aria-hidden="true"></span>
+      </button>
+      <nav class="nav__links" id="nav-links" aria-label="Main">
+        <a href="tour.html">Tour</a>
+        <a href="check.html">Check an address</a>
+        <a href="examiner.html" aria-current="page">Examiner</a>
+        <a href="features.html">Features</a>
+        <a href="docs.html">API</a>
+        <a href="app.html">Try it</a>
+        <a class="nav__signin" href="signin.html">Sign in</a>
+        <a class="btn btn--ghost btn--sm nav__cta" href="waitlist.html">Early access</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="doc">
+    <div class="wrap doc__wrap">
+      <h1 class="doc__title">For examiners</h1>
+      <p class="doc__lead">You do not have to trust the firm&rsquo;s screen or its log. You get the receipt file and the evidence pack, and you run the check yourself. Everything on this page runs in your browser. Nothing is uploaded.</p>
+      <p class="doc__draft">What a passing check shows: each receipt is unchanged since it was signed, the receipts link in order, and each names the list version and fingerprint it used. It does not re-run the screening, show the list was complete, or show who holds the signing key. This page uses a public demo key, so it says nothing about who signed.</p>
+
+      <section class="doc__section" aria-labelledby="ex-run-h">
+        <h2 id="ex-run-h">1. Verify a receipt file</h2>
+        <p>The file below holds three receipts made by this site&rsquo;s screening code: one BLOCK on an address from the OFAC list and two ALLOW. <a href="data/hero_receipts.json">Open the file</a>.</p>
+        <div class="ex__actions">
+          <button type="button" class="btn btn--primary" id="ex-run" disabled>Verify the file</button>
+        </div>
+        <div class="ex__out" id="ex-out" data-state="idle" role="status" aria-live="polite">Loading the receipt file.</div>
+      </section>
+
+      <section class="doc__section" aria-labelledby="ex-tamper-h">
+        <h2 id="ex-tamper-h">2. See what breaks</h2>
+        <p>Each button changes a copy of the file in memory, then runs the same check. The original is never touched.</p>
+        <div class="ex__actions" id="ex-scenarios" role="group" aria-label="Scenarios"></div>
+        <div class="ex__out" id="ex-scenario-out" data-state="idle" role="status" aria-live="polite">Choose a change.</div>
+      </section>
+
+      <section class="doc__section" aria-labelledby="ex-pack-h">
+        <h2 id="ex-pack-h">3. Check an evidence pack</h2>
+        <p>An evidence pack is one JSON file the firm exports for a date range or a case: the receipts, the cases and the lists they refer to. In the <a href="app.html#evidence">demo workspace</a>, Evidence, Evidence packs builds one. Choose it here to check it. Outside the browser, <code>node scripts/verify_pack.mjs evidence-pack.json</code> runs the same code.</p>
+        <label class="ex__file" for="ex-pack-file">Evidence pack file</label>
+        <input type="file" id="ex-pack-file" accept="application/json,.json">
+        <div class="ex__out" id="ex-pack-out" data-state="idle" role="status" aria-live="polite">No file chosen. The file is read in this browser and never uploaded.</div>
+      </section>
+
+      <section class="doc__section" aria-labelledby="ex-ws-h">
+        <h2 id="ex-ws-h">4. Read-only access in the workspace</h2>
+        <p>In the <a href="app.html">demo workspace</a>, pick Examiner E on the <a href="signin.html">sign-in page</a>. It is read-only: it can look at receipts, cases and lists, and it cannot change anything.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot__inner">
+        <a class="brand brand--foot" href="./"><img src="favicon.svg" alt="" width="22" height="22"><span>Tollgate</span></a>
+        <p>Dayeon Kang, Founder</p>
+        <a href="mailto:dayeon603@gmail.com">dayeon603@gmail.com</a>
+      </div>
+      <nav class="foot__links" aria-label="Site">
+        <a href="index.html#product">Product</a>
+        <a href="tour.html">Tour</a>
+        <a href="check.html">Check an address</a>
+        <a href="examiner.html">Examiner</a>
+        <a href="features.html">Features</a>
+        <a href="app.html">Try it</a>
+        <a href="contact.html">Contact</a>
+        <a href="waitlist.html">Early access</a>
+        <a href="report.html">Report a problem</a>
+        <a href="docs.html">API</a>
+        <a href="faq.html">FAQ</a>
+        <a href="security.html">Security</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

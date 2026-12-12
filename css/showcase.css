@@ -305,3 +305,17 @@
 @media (prefers-reduced-motion: reduce) {
   .motion .rise, .motion .tg-ledger:not(.is-in) .tg-rc { opacity: 1; transform: none; }
 }
+
+/* Eyebrow, Today / With Tollgate, Where this goes */
+.tg-eyebrow { margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tg-mint, #7fe3c4); }
+.tg-compare { padding: clamp(64px, 8vw, 110px) 0; }
+.tg-compare h2 { margin: 0 0 32px; }
+.tg-compare__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.tg-compare__col { padding: 28px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 18px; background: #fff; }
+.tg-compare__col--with { border-color: var(--tg-teal); }
+.tg-compare__col h3 { margin: 0 0 12px; font-size: 20px; }
+.tg-compare__col ul { margin: 0; padding-left: 1.1em; display: grid; gap: 10px; line-height: 1.5; }
+.tg-goes { padding: clamp(72px, 9vw, 130px) 0; }
+.tg-goes .tg-split-head { align-items: start; }
+.tg-goes .tg-lead { max-width: 52ch; margin-bottom: 16px; }
+@media (max-width: 800px) { .tg-compare__grid { grid-template-columns: minmax(0, 1fr); } }

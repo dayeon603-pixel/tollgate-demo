@@ -233,11 +233,6 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; font-variant-ligature
 @media (max-width: 720px) {
   .wrap { padding: 0 20px; }
   .nav__inner { gap: 16px; height: 60px; }
-  .nav__links { gap: 16px; }
-  .nav__links a:not([href="app.html"]) { display: none; }
-  .nav__cta { display: none; }
-  .nav__links { margin-left: auto; margin-right: 0; }
-  .nav__links a[href="app.html"] { color: var(--accent-ink); font-weight: 650; }
   .hero { padding: 56px 0 64px; }
   .hero__sub { font-size: 17px; }
   .hero__actions .btn { flex: 1 1 100%; }
@@ -306,7 +301,6 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; font-variant-ligature
 @media (max-width: 720px) {
   .doc { padding: 48px 0 72px; }
   .doc__lead { font-size: 17px; }
-  .nav__links a[href="signin.html"] { display: inline; }
 }
 
 /* Forms */

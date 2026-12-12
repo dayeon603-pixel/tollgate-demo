@@ -468,8 +468,8 @@ function renderFilter(receipts) {
   const count = (outcome) => receipts.filter((receipt) => toRow(receipt).outcome === outcome).length;
   const options = [
     ['all', 'All', receipts.length],
-    ['BLOCK', 'Block', count('BLOCK')],
-    ['ALLOW', 'Allow', count('ALLOW')],
+    ['BLOCK', 'BLOCK', count('BLOCK')],
+    ['ALLOW', 'ALLOW', count('ALLOW')],
   ];
   box.replaceChildren(
     ...options.map(([id, label, total]) => {

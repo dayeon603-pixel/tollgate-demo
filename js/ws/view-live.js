@@ -72,7 +72,7 @@ export function renderLive(ctx, root) {
 
   // ---- charts ------------------------------------------------------------------------------
   const throughput = timeChart({ id: 'c-thru', integerAxis: true, title: 'Screenings per second over the last 2 minutes, by decision', mode: 'bars', stacked: true, series: [
-    { key: 'allow', label: 'Allow', cls: 'allow' }, { key: 'hold', label: 'Hold', cls: 'hold' }, { key: 'block', label: 'Hit', cls: 'block', pattern: true }],
+    { key: 'allow', label: 'ALLOW', cls: 'allow' }, { key: 'hold', label: 'HOLD', cls: 'hold' }, { key: 'block', label: 'BLOCK', cls: 'block', pattern: true }],
   xFmt: hms, tableLabel: `Time (${zoneName()})` });
   const msFmt = (v) => (v === null || v === undefined ? 'no data' : `${v < 10 ? v.toFixed(1) : Math.round(v)} ms`);
   const latencyChart = timeChart({ id: 'c-lat', title: 'Screening latency p50 and p95 in milliseconds, measured in this browser', mode: 'line', series: [
@@ -175,7 +175,7 @@ export function renderLive(ctx, root) {
       mixRects[i].setAttribute('width', w.toFixed(2));
       x += w;
     });
-    clear(mixLegend).append(...[['allow', 'Allow'], ['hold', 'Hold'], ['block', 'Hit']].map(([k, label]) => h('li', {}, h('span', { class: `mixdot mixdot--${k}`, 'aria-hidden': 'true' }), `${label} `, h('span', { class: 'tnum', text: `${t[k]} (${((t[k] / total) * 100).toFixed(1)}%)` }))));
+    clear(mixLegend).append(...[['allow', 'ALLOW'], ['hold', 'HOLD'], ['block', 'BLOCK']].map(([k, label]) => h('li', {}, h('span', { class: `mixdot mixdot--${k}`, 'aria-hidden': 'true' }), `${label} `, h('span', { class: 'tnum', text: `${t[k]} (${((t[k] / total) * 100).toFixed(1)}%)` }))));
     info.textContent = `Receipts in the live window: ${tape.ledger.size} (rolls at ${LIVE_MAX_RECEIPTS}).`;
   };
 

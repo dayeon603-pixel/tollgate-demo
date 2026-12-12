@@ -15,22 +15,72 @@ function mountMarks() {
 }
 mountMarks();
 
-const SAMPLE_URL = 'data/sample_receipts.json';
+const SAMPLE_URL = 'data/hero_receipts.json';
+const HASH_CHARS = 8;
+const SIG_CHARS = 16;
+
+/** Sets the text of one element by id; a missing element is skipped. */
+function setText(id, text) {
+  const node = document.getElementById(id);
+  if (node) node.textContent = text;
+}
+
+/** Draws the first receipt of the file and a node per receipt in the hero. Text only, no HTML strings. */
+function renderHero(file) {
+  const first = file.receipts[0];
+  const params = first.action.params;
+  const hit = first.verdict.reasons.find((r) => r.startsWith('sanctions_hit='));
+  const blocked = params.outcome === 'BLOCK';
+  const address = String(params.beneficiary_address);
+  setText('hero-rid', first.receipt_id);
+  const chip = document.getElementById('hero-chip');
+  if (chip) {
+    chip.textContent = params.outcome;
+    chip.className = `chip ${blocked ? 'chip--block' : 'chip--allow'}`;
+  }
+  setText('hero-address', `${address.slice(0, 10)}…${address.slice(-8)}`);
+  setText('hero-amount', `$${Number(params.amount_usd).toLocaleString('en-US')}`);
+  setText('hero-entry', hit ? hit.slice('sanctions_hit='.length) : 'none');
+  setText('hero-version', file.rulebook_version);
+  setText('hero-print', `${file.list_snapshot.slice(0, HASH_CHARS)}…${file.list_snapshot.slice(-HASH_CHARS)}`);
+  setText('hero-time', first.action.requested_at.replace('T', ' ').replace(/\.\d+Z$/, ' UTC'));
+  setText('hero-sig', `${first.verdict.signature.slice(0, SIG_CHARS)}…${first.verdict.signature.slice(-HASH_CHARS)}`);
+  const chain = document.getElementById('hero-chain');
+  if (!chain) return;
+  chain.replaceChildren();
+  file.receipts.forEach((receipt, i) => {
+    const isBlock = receipt.action.params.outcome === 'BLOCK';
+    const node = document.createElement('li');
+    node.className = 'chain__node';
+    const seq = document.createElement('span');
+    seq.className = 'chain__seq';
+    seq.textContent = `Receipt ${i}`;
+    const tag = document.createElement('span');
+    tag.className = `chip ${isBlock ? 'chip--block' : 'chip--allow'} chip--xs`;
+    tag.textContent = receipt.action.params.outcome;
+    const hash = document.createElement('code');
+    hash.className = 'mono';
+    hash.textContent = `${receipt.this_hash.slice(0, HASH_CHARS)}…`;
+    node.append(seq, tag, hash);
+    chain.append(node);
+  });
+}
 
 async function measure() {
   const status = document.getElementById('hero-status');
   const statusText = document.getElementById('hero-status-text');
-  const chain = document.querySelector('.chain');
+  const chain = document.getElementById('hero-chain');
   try {
     const response = await fetch(SAMPLE_URL);
     if (!response.ok) return;
     const text = await response.text();
+    renderHero(JSON.parse(text));
     status.dataset.state = 'running';
     statusText.textContent = 'Verifying in this browser';
     // Same order as the app: check Ed25519 support first, then time one full run.
     if (!(await ed25519Available())) {
       status.dataset.state = 'idle';
-      statusText.textContent = 'Signed with the public sample key';
+      statusText.textContent = 'Signed with the public demo key';
       return;
     }
     const startedAt = performance.now();
@@ -38,7 +88,7 @@ async function measure() {
     const elapsed = performance.now() - startedAt;
     if (outcome.kind !== 'pass') {
       status.dataset.state = 'idle';
-      statusText.textContent = 'Signed with the public sample key';
+      statusText.textContent = 'Signed with the public demo key';
       return;
     }
     status.dataset.state = 'pass';
@@ -83,7 +133,7 @@ function renderLedger(file) {
     const blocked = String(params.outcome ?? '') === 'BLOCK';
     const card = el('li', 'tg-rc');
     const head = el('div', 'tg-rc__head');
-    head.append(el('span', 'tg-rc__id', `Receipt ${receipt.seq}`), el('span', `chip chip--xs ${blocked ? 'chip--block' : 'chip--allow'}`, blocked ? 'Block' : 'Allow'));
+    head.append(el('span', 'tg-rc__id', `Receipt ${receipt.seq}`), el('span', `chip chip--xs ${blocked ? 'chip--block' : 'chip--allow'}`, blocked ? 'BLOCK' : 'ALLOW'));
     const fields = el('dl', 'tg-rc__fields');
     const row = (label, value, cls = '') => {
       const wrap = el('div', cls);

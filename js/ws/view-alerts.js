@@ -193,7 +193,7 @@ export function caseView(ctx, alertId) {
       cols: [
         { label: 'Payment', render: (t) => t.id }, { label: `Time (${zoneName()})`, render: (t) => stamp(t.ts) },
         { label: 'Amount', num: true, render: (t) => money(t.amountUsd) },
-        { label: 'Screened as', render: (t) => `${t.outcome === 'BLOCK' ? 'Hit' : t.outcome === 'HOLD' ? 'Hold' : 'Allow'} on ${t.versionId}` },
+        { label: 'Screened as', render: (t) => `${t.outcome === 'BLOCK' ? 'BLOCK' : t.outcome === 'HOLD' ? 'HOLD' : 'ALLOW'} on ${t.versionId}` },
         { label: 'Receipt', render: (t) => h('button', { type: 'button', class: 'linkbtn mono', on: { click: () => ctx.openReceipt(t.receiptId) } }, t.receiptId.replace('rcpt:', '')) },
       ],
     }));

@@ -1,0 +1,108 @@
+{
+  "list_snapshot": "112dfd2697e20e56d62eaff71d86993856600bd1502dc1ff3ee65ddeed2efff7",
+  "rulebook_version": "SDN-OFAC-112dfd2697e2",
+  "receipts": [
+    {
+      "receipt_id": "rcpt:u1",
+      "seq": 0,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "action": {
+        "action_id": "act:u1",
+        "agent_id": "tollgate.browser-demo",
+        "mandate_id": "rulebook:SDN-OFAC-112dfd2697e2",
+        "type": "stablecoin_payment_screen",
+        "params": {
+          "payment_id": "u1",
+          "outcome": "BLOCK",
+          "beneficiary_address": "0x0330070FD38Ec3bB94F58FA55D40368271E9e54A",
+          "amount_usd": 1000
+        },
+        "requested_at": "2026-12-12T13:04:00.000Z"
+      },
+      "verdict": {
+        "verdict_id": "vd:u1",
+        "action_id": "act:u1",
+        "authorizer_id": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "decision": "DENY",
+        "reasons": [
+          "outcome=BLOCK",
+          "rulebook_version=SDN-OFAC-112dfd2697e2",
+          "list_snapshot=112dfd2697e20e56d62eaff71d86993856600bd1502dc1ff3ee65ddeed2efff7",
+          "sanctions_hit=SDN-57056-ETH"
+        ],
+        "decided_at": "2026-12-12T13:04:00.000Z",
+        "action_digest": "8c3078b5f1106bf3e93d92dafa984901b40ba73a182efa8a8252def03582b525",
+        "signature": "60176b4ac73fd00f7262d62f831ab089bbbd4d56425e38a7f81de4989ae73ccc1afcd4dff767ae2b3498c221202f3659940e5647dc5b21efb2dda60970826f05"
+      },
+      "this_hash": "c4cfefeab798e009898c2184faaaa8b6978096ddf84186f781f7fc7405f2b418"
+    },
+    {
+      "receipt_id": "rcpt:u2",
+      "seq": 1,
+      "prev_hash": "c4cfefeab798e009898c2184faaaa8b6978096ddf84186f781f7fc7405f2b418",
+      "action": {
+        "action_id": "act:u2",
+        "agent_id": "tollgate.browser-demo",
+        "mandate_id": "rulebook:SDN-OFAC-112dfd2697e2",
+        "type": "stablecoin_payment_screen",
+        "params": {
+          "payment_id": "u2",
+          "outcome": "ALLOW",
+          "beneficiary_address": "0x1111111111111111111111111111111111111111",
+          "amount_usd": 1000
+        },
+        "requested_at": "2026-12-12T13:05:00.000Z"
+      },
+      "verdict": {
+        "verdict_id": "vd:u2",
+        "action_id": "act:u2",
+        "authorizer_id": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "decision": "ALLOW",
+        "reasons": [
+          "outcome=ALLOW",
+          "rulebook_version=SDN-OFAC-112dfd2697e2",
+          "list_snapshot=112dfd2697e20e56d62eaff71d86993856600bd1502dc1ff3ee65ddeed2efff7",
+          "clean"
+        ],
+        "decided_at": "2026-12-12T13:05:00.000Z",
+        "action_digest": "5c6635d7a7c114495c2f919f2a8de0f818a2af2f1c79d809d7805b854b61e594",
+        "signature": "477cd2bdb5cd7f4df8802c88ac78692e4f0636abf25047daff69c0bd2f47d6bb0b4979222525fa28ac4826e93fae12a2fe3108525651f1eb6d1430d402ca920e"
+      },
+      "this_hash": "125d575d54a15b16ef348d5a105b86c0f049b13fd0d375bfa2ae29e5cf80493e"
+    },
+    {
+      "receipt_id": "rcpt:u3",
+      "seq": 2,
+      "prev_hash": "125d575d54a15b16ef348d5a105b86c0f049b13fd0d375bfa2ae29e5cf80493e",
+      "action": {
+        "action_id": "act:u3",
+        "agent_id": "tollgate.browser-demo",
+        "mandate_id": "rulebook:SDN-OFAC-112dfd2697e2",
+        "type": "stablecoin_payment_screen",
+        "params": {
+          "payment_id": "u3",
+          "outcome": "ALLOW",
+          "beneficiary_address": "0x2222222222222222222222222222222222222222",
+          "amount_usd": 250
+        },
+        "requested_at": "2026-12-12T13:06:00.000Z"
+      },
+      "verdict": {
+        "verdict_id": "vd:u3",
+        "action_id": "act:u3",
+        "authorizer_id": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "decision": "ALLOW",
+        "reasons": [
+          "outcome=ALLOW",
+          "rulebook_version=SDN-OFAC-112dfd2697e2",
+          "list_snapshot=112dfd2697e20e56d62eaff71d86993856600bd1502dc1ff3ee65ddeed2efff7",
+          "clean"
+        ],
+        "decided_at": "2026-12-12T13:06:00.000Z",
+        "action_digest": "8f947e3d2ca95a3aa12e5890b0b790727fa144e1adf94cb5f6faed53f2990594",
+        "signature": "2a68535c4a1c42ff189cc0966bae64038ae3f591ed3b25c80a55b5d12c2f0abad5c8870a120db6c3f73298d815535489352f9ae10d39e3efac61e9bf53457b0b"
+      },
+      "this_hash": "e39c7a4f89bb4eefae908873d2003f4890837c4f18e04511a3dd5456b57ec0e1"
+    }
+  ]
+}
