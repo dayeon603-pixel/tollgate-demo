@@ -53,6 +53,12 @@ def main(checkout: Path) -> int:
             result = tollgate.cli([str(path)])
         out[name] = {"bundle": json.dumps(bundle), **result}
         logger.info("%-34s exit %s", name, result["exit"])
+
+    # Which build recorded this. Reconstructing it afterwards means hashing the core at every commit
+    # until one matches, which is how the five-commit gap was finally pinned down on 2026-12-26; a
+    # fixture that states it saves that work and makes a mismatch visible at a glance. Reserved key:
+    # the tests that iterate cases skip it, as they already skip "label".
+    out["source"] = {"tollgate_commit": tollgate.commit(), "generated_by": Path(__file__).name}
     OUTPUT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     return 0
 

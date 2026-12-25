@@ -105,11 +105,23 @@ class Tollgate:
     def cli(self, argv: list[str]) -> dict[str, object]:
         """Run ``tollgate-verify`` with these arguments under the pinned checkout.
 
+        A run that refused the arguments is not a result to record. The command line answers an
+        unknown option with exit 2 and an empty stdout, which stores as ``{"exit": 2, "lines": []}``:
+        indistinguishable, in the fixture, from a real refusal of a real input. A stale flag in a
+        generator would then be frozen as the expected answer and the browser core held to it. This
+        is not hypothetical - on 2026-12-25 an unrecognised ``--signer`` made 51 parity tests fail at
+        once, and the cause took three wrong hypotheses to find because the exit code looked like a
+        verdict. So an empty report with a non-zero exit raises instead of returning.
+
         Args:
             argv: arguments after the program name.
 
         Returns:
             ``{"exit": int, "lines": list[str]}`` - the shape every parity fixture stores.
+
+        Raises:
+            TollgateError: if the run produced no report and failed, which means the arguments were
+                refused rather than judged.
         """
         done = subprocess.run(
             [sys.executable, "-m", "tollgate_verify.cli", *argv],
@@ -118,7 +130,15 @@ class Tollgate:
             env=self.env,
             check=False,
         )
-        return {"exit": done.returncode, "lines": done.stdout.splitlines()}
+        lines = done.stdout.splitlines()
+        if done.returncode != 0 and not lines:
+            raise TollgateError(
+                f"tollgate-verify exited {done.returncode} with no report, so there is nothing to "
+                f"record: it refused the arguments rather than judging the input.\n"
+                f"  argv:   {argv}\n"
+                f"  stderr: {done.stderr.strip()[:500]}"
+            )
+        return {"exit": done.returncode, "lines": lines}
 
     def tests_on_path(self) -> None:
         """Put the checkout's ``tests`` directory on ``sys.path`` for ``receipt_kit`` and friends."""

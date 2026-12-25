@@ -37,16 +37,16 @@ COPIED = ("evidence.json", "bundle.json", "PROVENANCE.md")
 TAMPER_DELTA_RAW = 1_000_000  # one USDT at 6 decimals, as the page's Tamper button adds
 
 
-def make_cli(checkout: Path):
-    """The pinned ``tollgate-verify`` runner for this checkout.
+def make_cli(checkout: Path) -> Tollgate:
+    """The pinned ``tollgate-verify`` for this checkout.
 
     Args:
         checkout: the Tollgate checkout to record.
 
     Returns:
-        A callable taking argv and returning ``{"exit", "lines"}``.
+        The verified runner; call ``.cli(argv)`` on it and ``.commit()`` for provenance.
     """
-    return Tollgate(checkout).cli
+    return Tollgate(checkout)
 
 
 def tampered(evidence: dict[str, object], tx_hash: str) -> dict[str, object]:
@@ -65,7 +65,8 @@ def tampered(evidence: dict[str, object], tx_hash: str) -> dict[str, object]:
 
 def main(checkout: Path) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    cli = make_cli(checkout)
+    tollgate = make_cli(checkout)
+    cli = tollgate.cli
     source = checkout / "tests" / "fixtures" / "exposure_tron"
     DATA.mkdir(parents=True, exist_ok=True)
     for name in COPIED:
@@ -95,10 +96,13 @@ def main(checkout: Path) -> int:
         "no evidence": cli([str(bundle), "--signer", signer]),
         "tx_hash_edited": first_tx,
     }
-    PARITY.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     for name, value in out.items():
         if isinstance(value, dict):
             logger.info("%-20s exit %s", name, value["exit"])
+    # Which build recorded this; see the note in gen_layers_parity.py. Reserved key, added after the
+    # loop above so it is never mistaken for a case.
+    out["source"] = {"tollgate_commit": tollgate.commit(), "generated_by": Path(__file__).name}
+    PARITY.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     return 0
 
 

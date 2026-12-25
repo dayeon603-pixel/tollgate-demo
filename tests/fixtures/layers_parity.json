@@ -164,5 +164,9 @@
       "checked: integrity and replay: signature, hash, chain, action-binding, re-derived verdict; 1 hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead); signer: 1 pinned issuer key(s); hybrid ML-DSA-65: 5 receipt(s) under a pinned key, 0 under an unpinned self-declared key, hybrid required; hold clearance: 1 checked against the registry; wallet proofs re-verified offline; transparency: head pinned, witnesses checked, earlier head checked, inclusion and bundle length against the head; PII vault records checked against signed commitments",
       "overall: FAIL (4/6 receipts verified)"
     ]
+  },
+  "source": {
+    "tollgate_commit": "d7c97b8",
+    "generated_by": "gen_layers_parity.py"
   }
 }

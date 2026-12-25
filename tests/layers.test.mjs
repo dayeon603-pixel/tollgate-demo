@@ -137,7 +137,11 @@ test('labels: the card says what is sample and what is the visitor\'s, and the p
 // One request id is one receipt. The bundles are minted by the Tollgate repository's test kit; the command
 // line's own output is recorded in tests/fixtures/request_id_parity.json (scripts/gen_request_id_parity.py).
 const requestIds = JSON.parse(await read('tests/fixtures/request_id_parity.json'));
-for (const [name, want] of Object.entries(requestIds)) {
+// Keys that describe the fixture rather than name a case. A fixture is only evidence of what the
+// command line said if it records which command line, so `source` is required, not merely skipped.
+const NOT_A_CASE = ['label', 'source'];
+const cases = (fixture) => Object.entries(fixture).filter(([k]) => !NOT_A_CASE.includes(k));
+for (const [name, want] of cases(requestIds)) {
   test(`request ids: ${name} gives the command line's exit code and report`, () => {
     const result = run({ ...NOTHING, bundle: want.bundle });
     assert.equal(result.exit, want.exit, `${name}: exit code`);
@@ -155,7 +159,16 @@ test('request ids: a repeated id fails the later receipt and names the first', (
 // tooling (scripts/gen_witness_rotation_parity.py), the command line's output recorded beside each policy.
 const rotation = JSON.parse(await read('tests/fixtures/witness_rotation_parity.json'));
 assert.match(rotation.label, /^Sample data\./);
-for (const [name, want] of Object.entries(rotation).filter(([k]) => k !== 'label')) {
+test('every parity fixture records the Tollgate commit it was generated from', () => {
+  // A fixture is evidence of what the command line said only if it says which command line. Three of
+  // these generators took a checkout path that looked like a pin and was not, so until 2026-12-26 a
+  // fixture could carry one build's authority and another's output with nothing on the file saying so.
+  for (const [file, fixture] of [['layers_parity.json', parity], ['request_id_parity.json', requestIds], ['witness_rotation_parity.json', rotation]]) {
+    assert.match(fixture.source?.tollgate_commit ?? '', /^[0-9a-f]{7,40}$/, `${file} does not record the commit it was generated from`);
+  }
+});
+
+for (const [name, want] of cases(rotation)) {
   test(`witness rotation (sample): ${name} gives the command line's exit code and report`, () => {
     const result = run({ ...NOTHING, bundle: want.bundle, transparency: want.transparency, witnesses: want.witnesses, logKey: want.logKey });
     assert.equal(result.exit, want.exit, `${name}: exit code`);

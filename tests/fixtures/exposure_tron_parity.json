@@ -43,5 +43,9 @@
    "overall: PASS with 1 unchecked (1/1 receipts verified)"
   ]
  },
- "tx_hash_edited": "0xa0c2819b8e44d7092b0cba777d306803a772713d2facba2dca765dc5c6b6115a"
+ "tx_hash_edited": "0xa0c2819b8e44d7092b0cba777d306803a772713d2facba2dca765dc5c6b6115a",
+ "source": {
+  "tollgate_commit": "d7c97b8",
+  "generated_by": "gen_exposure_tron.py"
+ }
 }

@@ -46,6 +46,7 @@ test('the evidence is labelled REAL and the trace says it was cut', async () => 
 
 test('the page core passes the good evidence with the command line exit code and report', async () => {
   const out = run({ bundle: bundleText, exposure: [evidenceText], signers: [signer] });
+  assert.match(parity.source?.tollgate_commit ?? '', /^[0-9a-f]{7,40}$/, 'exposure_tron_parity.json does not record the commit it was generated from');
   assert.equal(out.exit, parity['good evidence'].exit);
   assert.deepEqual(out.lines, parity['good evidence'].lines);
   assert.equal(out.exit, 0);

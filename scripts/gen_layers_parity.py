@@ -73,9 +73,15 @@ def main(checkout: Path, extra: Path | None) -> int:
         edited.write_text(json.dumps(doc, indent=2), encoding="utf-8")
         cases["one amount changed"] = cli([str(edited), *everything[1:]])
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(cases, indent=2) + "\n", encoding="utf-8")
+
+    # Which build recorded this. Reconstructing it afterwards means hashing the core at every commit
+    # until one matches, which is how the five-commit gap was finally pinned down on 2026-12-26; a
+    # fixture that states it saves that work and makes a mismatch visible at a glance. Reserved key:
+    # the tests that iterate cases skip it, as they already skip "label".
     for name, case in cases.items():
         logger.info("%-22s exit %s", name, case["exit"])
+    cases["source"] = {"tollgate_commit": tollgate.commit(), "generated_by": Path(__file__).name}
+    OUTPUT.write_text(json.dumps(cases, indent=2) + "\n", encoding="utf-8")
     return 0
 
 

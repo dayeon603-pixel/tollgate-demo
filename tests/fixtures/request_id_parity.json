@@ -56,5 +56,9 @@
    "checked: integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay); signer: NOT pinned, each receipt checked only against the key it names itself",
    "overall: PASS with 1 unchecked (2/2 receipts verified)"
   ]
+ },
+ "source": {
+  "tollgate_commit": "d7c97b8",
+  "generated_by": "gen_request_id_parity.py"
  }
 }

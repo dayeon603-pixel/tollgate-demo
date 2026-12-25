@@ -28,7 +28,7 @@ It is loaded by `app.html` with a plain `<script defer>` before the app module, 
 <!-- layers:begin -->
 ## Tollgate verifier core and its crypto (generated, do not edit)
 
-Exported from the Tollgate repository (`scripts/export_to_demo.py`, commit `196e96d`) so that this site
+Exported from the Tollgate repository (`scripts/export_to_demo.py`, commit `d7c97b8`) so that this site
 and `verify.html` run the same checks as the `tollgate-verify` command line. Used by
 `js/layers-ui.js` and, for the Tron trace, by `js/exposure-ui.js` (loaded when that trace is first chosen). Both files are ES modules and make no network call.
 
