@@ -108,7 +108,11 @@ test('the sample holds public keys and signatures only: no private key material'
   }
 });
 
-test('the vendored files make no network call and are the files the Tollgate repository exports', async () => {
+// This can only check the files against the note beside them: the Tollgate sources are not here, so
+// it cannot know they are what that repository exports. Its test_export_to_demo.py checks that half.
+// The name said otherwise until 2026-12-26, which is part of how a core five commits behind went
+// unnoticed: the reassuring half was being read as both.
+test('the vendored files make no network call and match the hashes recorded beside them', async () => {
   const forbidden = [/\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /EventSource/, /sendBeacon/, /\bimport\s*\(/, /\bnew\s+Worker/, /https?:\/\//];
   for (const name of ['tollgate-noble.js', 'tollgate-verify-core.js']) {
     const text = await read(`js/vendor/${name}`);
