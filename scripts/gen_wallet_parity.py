@@ -38,6 +38,15 @@ def main(repo: Path, out: Path) -> int:
     from tollgate_verify.keccak import keccak256  # noqa: PLC0415
     from tollgate_verify.wallet_proof import build_challenge_message  # noqa: PLC0415
 
+    # Putting a path first is not the same as importing from it: an already-imported or installed
+    # copy wins, and the fixture would then record that copy's answers under this repo's commit. The
+    # sibling parity generators had exactly that hole until 2026-12-26, so check rather than assume.
+    resolved = Path(eth_sig.__file__).resolve()
+    src = (repo / "src").resolve()
+    if src not in resolved.parents:
+        log.error("tollgate_verify resolves to %s, not under %s; refusing to record it", resolved, src)
+        return 1
+
     ethers = json.loads((FIXTURES / "personal_sign_ethers.json").read_text("utf-8"))["vectors"]
     public = json.loads((FIXTURES / "personal_sign_public.json").read_text("utf-8"))
     web3 = public["vectors"][0]
