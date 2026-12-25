@@ -4,19 +4,23 @@
 the same exit code and the same report, line for line. The command line is the reference, so its
 output is recorded here rather than written by hand.
 
-Needs ``tollgate-verify`` (the Tollgate repository, ``pip install -e``). The demo itself does not.
+The checkout to record is named on the command line and verified to be the one that runs, so a
+fixture can never carry one Tollgate's authority and another's output; see ``scripts/tollgate_cli.py``.
+Before 2026-12-26 this script took no argument and recorded whatever ``pip install -e`` last pointed at.
 
-Usage: python3 scripts/gen_layers_parity.py
+Usage: python3 scripts/gen_layers_parity.py <tollgate checkout> [extra checkout]
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tollgate_cli import Tollgate  # noqa: E402 - path set above
 
 logger = logging.getLogger("gen_layers_parity")
 
@@ -26,15 +30,10 @@ OUTPUT = ROOT / "tests" / "fixtures" / "layers_parity.json"
 PINNED = ["pqKeys", "witnesses", "priorHead", "approvers"]
 
 
-def cli(argv: list[str]) -> dict[str, object]:
-    done = subprocess.run(
-        [sys.executable, "-m", "tollgate_verify.cli", *argv], capture_output=True, text=True, check=False
-    )
-    return {"exit": done.returncode, "lines": done.stdout.splitlines()}
-
-
-def main() -> int:
+def main(checkout: Path, extra: Path | None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    tollgate = Tollgate(checkout, extra_paths=() if extra is None else (extra,))
+    cli = tollgate.cli
     pins = json.loads((SAMPLE / "log_keys.json").read_text(encoding="utf-8"))
     f = {name: str(SAMPLE / name) for name in (p.name for p in SAMPLE.glob("*.json"))}
     signer = json.loads((SAMPLE / "bundle.json").read_text(encoding="utf-8"))["receipts"][0]["verdict"]["authorizer_id"]
@@ -81,4 +80,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if not 2 <= len(sys.argv) <= 3:
+        logger.error("usage: gen_layers_parity.py <tollgate checkout> [extra checkout]")
+        sys.exit(2)
+    sys.exit(main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None))

@@ -9,7 +9,8 @@ The command line is the reference, so its output is recorded here, not written b
 The trace is REAL: raw responses of a public Tron node, recorded by ``scripts/record_tron_trace.py`` in the
 Tollgate repository (see ``PROVENANCE.md``). Nothing is edited on the way; ``SHA256SUMS`` lists each file.
 
-Needs ``tollgate-verify`` installed from the Tollgate repository and that checkout's path.
+The checkout is verified to be the one that actually runs, so a fixture cannot carry one Tollgate's
+authority and another's output; see ``scripts/tollgate_cli.py``.
 
 Usage: python3 scripts/gen_exposure_tron.py <tollgate checkout>
 """
@@ -20,10 +21,12 @@ import hashlib
 import json
 import logging
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tollgate_cli import Tollgate  # noqa: E402 - path set above
 
 logger = logging.getLogger("gen_exposure_tron")
 
@@ -34,11 +37,16 @@ COPIED = ("evidence.json", "bundle.json", "PROVENANCE.md")
 TAMPER_DELTA_RAW = 1_000_000  # one USDT at 6 decimals, as the page's Tamper button adds
 
 
-def cli(argv: list[str]) -> dict[str, object]:
-    done = subprocess.run(
-        [sys.executable, "-m", "tollgate_verify.cli", *argv], capture_output=True, text=True, check=False
-    )
-    return {"exit": done.returncode, "lines": done.stdout.splitlines()}
+def make_cli(checkout: Path):
+    """The pinned ``tollgate-verify`` runner for this checkout.
+
+    Args:
+        checkout: the Tollgate checkout to record.
+
+    Returns:
+        A callable taking argv and returning ``{"exit", "lines"}``.
+    """
+    return Tollgate(checkout).cli
 
 
 def tampered(evidence: dict[str, object], tx_hash: str) -> dict[str, object]:
@@ -57,6 +65,7 @@ def tampered(evidence: dict[str, object], tx_hash: str) -> dict[str, object]:
 
 def main(checkout: Path) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    cli = make_cli(checkout)
     source = checkout / "tests" / "fixtures" / "exposure_tron"
     DATA.mkdir(parents=True, exist_ok=True)
     for name in COPIED:

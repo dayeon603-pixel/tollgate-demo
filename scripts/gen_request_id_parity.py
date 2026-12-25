@@ -5,7 +5,9 @@ same exit code and report, line for line. The bundles are minted with the Tollga
 ``tests/receipt_kit.py`` (the published demo authorizer key, which authorizes nothing real): integrity is
 honest, so a failure can only come from the request id.
 
-Needs ``tollgate-verify`` installed from the Tollgate repository and that checkout's path.
+The checkout is verified to be the one that actually runs, so a fixture cannot carry one Tollgate's
+authority and another's output; see ``scripts/tollgate_cli.py``. Before 2026-12-26 the path here only
+located ``tests/receipt_kit.py`` while the verifier under test came from whatever was installed.
 
 Usage: python3 scripts/gen_request_id_parity.py <tollgate checkout>
 """
@@ -14,10 +16,12 @@ from __future__ import annotations
 
 import json
 import logging
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tollgate_cli import Tollgate  # noqa: E402 - path set above
 
 logger = logging.getLogger("gen_request_id_parity")
 
@@ -32,7 +36,8 @@ CASES: dict[str, list[str | None]] = {
 
 def main(checkout: Path) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    sys.path.insert(0, str(checkout / "tests"))
+    tollgate = Tollgate(checkout)
+    tollgate.tests_on_path()
     import receipt_kit  # noqa: PLC0415 - path set above
 
     out: dict[str, object] = {}
@@ -45,9 +50,9 @@ def main(checkout: Path) -> int:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bundle.json"
             path.write_text(json.dumps(bundle), encoding="utf-8")
-            done = subprocess.run([sys.executable, "-m", "tollgate_verify.cli", str(path)], capture_output=True, text=True, check=False)
-        out[name] = {"bundle": json.dumps(bundle), "exit": done.returncode, "lines": done.stdout.splitlines()}
-        logger.info("%-34s exit %d", name, done.returncode)
+            result = tollgate.cli([str(path)])
+        out[name] = {"bundle": json.dumps(bundle), **result}
+        logger.info("%-34s exit %s", name, result["exit"])
     OUTPUT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     return 0
 

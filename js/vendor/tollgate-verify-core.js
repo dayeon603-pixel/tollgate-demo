@@ -252,6 +252,7 @@ const CLEARANCE_ALLOWED = new Set([...CLEARANCE_CORE, "approvals", "pq", "idempo
 const REPLAY_NOT_RUN = "not run: no rulebook supplied, so the recorded verdict was not re-derived";
 const REPLAY_NOT_EXPOSURE = "not run: an exposure trace is not a screening decision; its logs are re-derived by the exposure check (--exposure)";
 const REPLAY_NOT_SCREENING = "not run: a hold clearance is not a screening decision; its approvals are checked by the clearance check";
+const REPLAY_NOT_ROTATION = "not run: a signing-key rotation is not a screening decision; the handover check judges it";
 const REPLAY_NOT_CASE = "not run: a case event is not a screening decision; the case check re-derives its graph";
 const REPLAY_MISMATCH = "not run: supplied rulebook does not match the bundle (see bundle-level detail)";
 
@@ -263,6 +264,8 @@ function noble(){
   return n;
 }
 function isPlainObject(v){ return v !== null && typeof v === "object" && !Array.isArray(v); }
+// 64 lowercase hex digits naming a usable Ed25519 key: not a small-order point (tollgate_verify.canonical.is_ed25519_key).
+function isEdKey(k){ return isLowerHex(k, ED25519_KEY_HEX) && !SMALL_ORDER_KEYS.has(k); }
 function isLowerHex(v, len){ return typeof v === "string" && (len === undefined || v.length === len) && /^[0-9a-f]*$/.test(v); }
 function hexBytes(h){
   if (typeof h !== "string" || h.length % 2 || !/^[0-9a-fA-F]*$/.test(h)) throw new Error("not hexadecimal");
@@ -452,9 +455,10 @@ function verifyReceipt(r, recomputedPrevHash){
   const v = Object.assign({}, r.verdict); const sig = v.signature; delete v.signature;
   let sigOk = false, sigErr = "", sigDetail = "verified";
   try {
+    if (SMALL_ORDER_KEYS.has(r.verdict.authorizer_id)) throw new Error("small order");
     sigOk = ed25519Verify(sig, canonBytes(v), r.verdict.authorizer_id);
     if (!sigOk) sigDetail = "signature does not verify against authorizer_id";
-  } catch (e){ sigDetail = "signature does not verify against authorizer_id"; }  // a key that is no curve point: OpenSSL reports the same
+  } catch (e){ sigDetail = SMALL_ORDER_KEYS.has(r.verdict.authorizer_id) ? SMALL_ORDER_DETAIL : "signature does not verify against authorizer_id"; }  // a key that is no curve point: OpenSSL reports the same
   const computed = recomputedHash(r);
   const hashOk = computed === r.this_hash;
   const hashDetail = hashOk ? "re-derived" : `recomputed ${computed.slice(0, 16)}… != stored ${r.this_hash.slice(0, 16)}…`;
@@ -928,7 +932,11 @@ function checkApproval(approval, actionId, digest, authorizerId, decidedMicros, 
   if (seenIds.has(approval.approval_id)) return fail("this approval id was already used on an earlier receipt");
   seenIds.add(approval.approval_id);
   if (registry === null) return [true, "unchecked", `not checked: approver ${approver.slice(0, 16)}… signed this action, but no approver registry was supplied to say who may approve`];
-  if (!registry.approvers.includes(approver)) return fail("the approver is not in the registry");
+  const listed = registry.entries ? registry.entries.find(e => e.key === approver) : (registry.approvers.includes(approver) ? {key: approver, from: null, until: null} : undefined);
+  if (listed === undefined) return fail("the approver is not in the registry");
+  const outside = t => (listed.from !== null && t < listed.from) || (listed.until !== null && t > listed.until);
+  if (outside(approved) || outside(decidedMicros))
+    return fail(`the approver's key was not valid when the approval was signed or when the verdict rested on it (valid from ${listed.fromText || "any time"} until ${listed.untilText || "any time"})`);
   return [true, "pass", `approved by registry approver ${approver.slice(0, 16)}…, bound to this action`];
 }
 function sealedCommitment(travel){
@@ -1037,10 +1045,33 @@ function validateApprovers(raw){
   requireExactKeys(raw, ["threshold", "approvers"], ["threshold", "approvers"], "approvers");
   requireInt(raw.threshold, "threshold", 2);
   if (!Array.isArray(raw.approvers) || raw.approvers.some(k => typeof k !== "string")) throw new InputError("approvers: must be a list of strings");
-  for (const k of raw.approvers) if (!isLowerHex(k, ED25519_KEY_HEX)) throw new InputError("an approver key is 64 lowercase hex digits (Ed25519)");
+  for (const k of raw.approvers) if (!isEdKey(k)) throw new InputError("an approver key is 64 lowercase hex digits (Ed25519), not a small-order point");
   if (new Set(raw.approvers).size !== raw.approvers.length) throw new InputError("approver keys must be distinct");
   if (raw.threshold > raw.approvers.length) throw new InputError("threshold is larger than the number of approvers");
   return {threshold: raw.threshold, approvers: raw.approvers};
+}
+// Who may approve a receipt (tollgate_verify.approval_check.ApprovalRegistry): one approver is enough, so the
+// threshold is 1 and any other value is refused; an entry is a key or {key, valid_from, valid_until}.
+function validateApprovalRegistry(raw){
+  requireExactKeys(raw, ["threshold", "approvers"], ["approvers"], "approval registry");
+  if ("threshold" in raw && raw.threshold !== 1) throw new InputError("approval registry.threshold: must be 1, a receipt carries one approval");
+  if (!Array.isArray(raw.approvers) || !raw.approvers.length) throw new InputError("approval registry: the registry lists no approver");
+  const entries = [];
+  for (const [i, item] of raw.approvers.entries()){
+    const e = typeof item === "string" ? {key: item} : item;
+    requireExactKeys(e, ["key", "valid_from", "valid_until"], ["key"], `approval registry.approvers[${i}]`);
+    if (typeof e.key !== "string" || !isEdKey(e.key)) throw new InputError("an approver key is 64 lowercase hex digits (Ed25519), not a small-order point");
+    const bound = name => {
+      if (e[name] === undefined || e[name] === null) return null;
+      try { return approvalMicros(e[name], false); } catch (err){ throw new InputError("a validity time is YYYY-MM-DDTHH:MM:SS[.ffffff] followed by Z or +HH:MM"); }
+    };
+    const from = bound("valid_from"), until = bound("valid_until");
+    if ((from !== null && from < 0) || (until !== null && until < 0)) throw new InputError("a validity time is not before 1970");
+    if (from !== null && until !== null && from > until) throw new InputError("valid_from is after valid_until");
+    entries.push({key: e.key, from, until, fromText: e.valid_from || null, untilText: e.valid_until || null});
+  }
+  if (new Set(entries.map(e => e.key)).size !== entries.length) throw new InputError("approver keys must be distinct");
+  return {entries};
 }
 function approvalMessage(core){
   const body = {}; for (const k of CLEARANCE_CORE) body[k] = core[k];
@@ -1199,7 +1230,7 @@ function checkConsistency(older, newer, pathHex){
 function validateRotationRecord(raw){
   requireExactKeys(raw, ["old_witness_id", "new_witness_id", "new_pq_public_key", "issued_at", "signature", "pq_signature"],
     ["old_witness_id", "new_witness_id", "issued_at", "signature"], "rotation record");
-  for (const k of [raw.old_witness_id, raw.new_witness_id]) if (!isLowerHex(k, ED25519_KEY_HEX)) throw new InputError("a rotation names witness keys of 64 lowercase hex digits");
+  for (const k of [raw.old_witness_id, raw.new_witness_id]) if (!isEdKey(k)) throw new InputError("a rotation names witness keys of 64 lowercase hex digits, none a small-order point");
   if (raw.old_witness_id === raw.new_witness_id) throw new InputError("a rotation changes the key");
   const newPq = raw.new_pq_public_key === undefined ? "" : raw.new_pq_public_key;
   if (typeof newPq !== "string" || (newPq !== "" && !isLowerHex(newPq, ML_DSA_65_KEY_HEX))) throw new InputError("a rotation's ML-DSA-65 key is empty or 3904 lowercase hex digits");
@@ -1258,7 +1289,7 @@ function validateWitnessPolicy(raw){
   requireExactKeys(raw, ["threshold", "witnesses", "pq_keys", "hybrid", "revoked", "rotations"], ["threshold", "witnesses"], "witness policy");
   requireInt(raw.threshold, "threshold", 1);
   if (!Array.isArray(raw.witnesses) || raw.witnesses.some(k => typeof k !== "string")) throw new InputError("witnesses: must be a list of strings");
-  for (const k of raw.witnesses) if (!isLowerHex(k, ED25519_KEY_HEX)) throw new InputError("a witness key is 64 lowercase hex digits (Ed25519)");
+  for (const k of raw.witnesses) if (!isEdKey(k)) throw new InputError("a witness key is 64 lowercase hex digits (Ed25519), not a small-order point");
   if (new Set(raw.witnesses).size !== raw.witnesses.length) throw new InputError("witness keys must be distinct");
   if (raw.threshold > raw.witnesses.length) throw new InputError("threshold is larger than the number of witnesses");
   const pqKeys = new Map();
@@ -1325,7 +1356,7 @@ function validateTransparencyDoc(raw){
     requireExactKeys(c, ["witness_id", "signature", "pq_signature"], ["witness_id", "signature"], `cosignatures[${i}]`);
     requireString(c.witness_id, "witness_id"); requireString(c.signature, "signature");
     if (c.pq_signature !== undefined) requireString(c.pq_signature, "pq_signature");
-    if (!isLowerHex(c.witness_id, ED25519_KEY_HEX)) throw new InputError("a witness id is 64 lowercase hex digits (Ed25519)");
+    if (!isEdKey(c.witness_id)) throw new InputError("a witness id is 64 lowercase hex digits (Ed25519), not a small-order point");
     return {witness_id: c.witness_id, signature: c.signature, pq_signature: c.pq_signature === undefined ? "" : c.pq_signature};
   });
   const pr = (raw.proofs === undefined ? [] : raw.proofs);
@@ -2182,9 +2213,10 @@ function verifyBundleChecks(bundle, ctx){
     if (replayWith && r.action.type === CLEARANCE_TYPE) replayDetail = REPLAY_NOT_SCREENING;
     else if (replayWith && r.action.type === EXPOSURE_TYPE) replayDetail = REPLAY_NOT_EXPOSURE;
     else if (replayWith && r.action.type === CASE_TYPE) replayDetail = REPLAY_NOT_CASE;
+    else if (replayWith && r.action.type === ROTATION_TYPE) replayDetail = REPLAY_NOT_ROTATION;
     else if (replayWith) [replayOk, replayDetail] = verifyReplay(r, replayWith);
     const wallet = checkWalletProof(r.action.params);
-    const [approvalOk, approvalState, approvalDetail] = checkApproval(r.approval, r.action.action_id, actionDigest(r.action), r.verdict.authorizer_id, approvalMicros(r.verdict.decided_at, true), r.verdict.decision === "ALLOW", r.verdict.reasons || [], approvalSeen, ctx.approvers);
+    const [approvalOk, approvalState, approvalDetail] = checkApproval(r.approval, r.action.action_id, actionDigest(r.action), r.verdict.authorizer_id, approvalMicros(r.verdict.decided_at, true), r.verdict.decision === "ALLOW", r.verdict.reasons || [], approvalSeen, ctx.approvalRegistry || ctx.approvers);
     const [pqOk, pqState, pqDetail] = checkPq(r.action.params, base.computed, r.verdict.signature, ctx.pqSignatures, r.verdict.authorizer_id, ctx.pqKeys, ctx.requireHybrid);
     let clearanceOk = true, clearanceState = "none", clearanceDetail = "not a clearance receipt";
     if (r.action.type === CLEARANCE_TYPE){
@@ -2260,11 +2292,17 @@ function describeScope(result, ctx, bundle){
     const skipped = result.checks.filter(c => c.replayOk === null).length;
     const traces = bundle.receipts.filter(r => r.action.type === EXPOSURE_TYPE).length;
     const caseEvents = bundle.receipts.filter(r => r.action.type === CASE_TYPE).length;
-    if (skipped - traces - caseEvents > 0) parts.push(`${skipped - traces - caseEvents} hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead)`);
+    const rotations = bundle.receipts.filter(r => r.action.type === ROTATION_TYPE).length;
+    const clearancesSkipped = skipped - traces - caseEvents - rotations;
+    if (clearancesSkipped > 0) parts.push(`${clearancesSkipped} hold clearance receipt(s) are not screening decisions and are not re-derived (their approvals are checked instead)`);
     if (traces) parts.push(`${traces} exposure trace receipt(s) are not screening decisions and are not replayed (the exposure check re-derives their logs)`);
     if (caseEvents) parts.push(`${caseEvents} case event receipt(s) are not screening decisions and are not replayed (the case check re-derives their graph)`);
+    if (rotations) parts.push(`${rotations} signing-key rotation receipt(s) are not screening decisions and are not replayed (the handover check judges them)`);
   } else parts.push("integrity only: signature, hash, chain, action-binding; verdicts NOT re-derived (pass --rulebook to replay)");
-  parts.push(ctx.signers.length ? `signer: ${new Set(ctx.signers).size} pinned issuer key(s)` : "signer: NOT pinned, each receipt checked only against the key it names itself");
+  const headNote = ctx.headSigner ? ", newest key pinned (--head-signer)" : "";
+  parts.push((ctx.signers.length ? `signer: ${new Set(ctx.signers).size} pinned issuer key(s)` : "signer: NOT pinned, each receipt checked only against the key it names itself") + headNote);
+  const heldApprovals = result.checks.filter(c => c.approvalState !== "none").length;
+  if (heldApprovals) parts.push(`receipt approvals: ${heldApprovals} ${ctx.approvalRegistry !== null || ctx.approvers !== null ? "checked against the registry (--approval-registry or --approvers)" : "seen, NOT checked (no --approval-registry or --approvers)"}`);
   const states = result.checks.map(c => c.pqState);
   if (ctx.requireHybrid || ctx.pqSignaturesGiven || states.some(s => s !== "none")){
     const pinned = states.filter(s => s === "pass").length, unpinned = states.filter(s => s === "unpinned").length;
@@ -2283,15 +2321,198 @@ function describeScope(result, ctx, bundle){
   return parts.join("; ");
 }
 
-// Who signed: every receipt's authorizer_id against the issuer keys the examiner pinned (the command line's
-// --signer). Without a pin the signature was only checked against the key the receipt names for itself.
-function signerLines(bundle, signers){
-  if (!signers.length)
-    return [[null, "signer: no --signer pin, so the issuer's identity is not checked. Each signature was verified against the key its own receipt names, and a bundle signed with a forger's own key would pass without a pin from another channel"]];
-  const keys = new Set(signers);
-  const bad = bundle.receipts.filter(r => !keys.has(r.verdict.authorizer_id))
-    .map(r => [false, `signer ${r.receipt_id} (seq ${r.seq}): authorizer_id ${r.verdict.authorizer_id.slice(0, 16)}… is not a pinned issuer key`]);
-  return bad.length ? bad : [[true, `signer: all ${bundle.receipts.length} receipt(s) signed by a pinned issuer key (this says who signed, not that the chain is the issuer's newest: a chain a retired pinned key kept signing would also pass)`]];
+const ROTATION_TYPE = "signing_key_rotation";
+const PRIOR_HASH_PARAM = "prior_receipt_hash";
+const NEW_KEY_SIGNATURE_PARAM = "new_key_signature";
+const ROTATION_CONTEXT = "tollgate-signing-key-rotation/1";
+const SIGNATURE_HEX_RE = /^[0-9a-f]{128}$/;
+const KEY_HEX_RE = /^[0-9a-f]{64}$/;
+// The 8 Ed25519 points of order dividing 8 and their non-canonical encodings. A key that is one of them verifies a
+// signature any party can compute without a private key, so it names nobody (tollgate_verify.verify.SMALL_ORDER_KEYS).
+const SMALL_ORDER_KEYS = new Set([
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "0000000000000000000000000000000000000000000000000000000000000080",
+  "0100000000000000000000000000000000000000000000000000000000000000",
+  "0100000000000000000000000000000000000000000000000000000000000080",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+  "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+]);
+const SMALL_ORDER_DETAIL = "authorizer_id is a small-order Ed25519 point, which any party can sign for without a private key, so it names no signer";
+const ROTATION_FIRST = "a rotation cannot be the first receipt: it would name no receipt before it, and the genesis proof could be replayed onto another chain";
+const SIGNER_UNPINNED = "signer: no --signer pin, so the issuer's identity is not checked. Each signature was verified against the key its own receipt names, and a bundle signed with a forger's own key would pass without a pin from another channel";
+const SIGNER_NOTE = " (this says who signed, not that the chain is the issuer's newest: a chain a retired pinned key kept signing would also pass. --head-signer pins the newest key; only --transparency shows the chain is the one the issuer published)";
+const SIGNER_NOTE_HEAD = " (the head pin names the newest key; it does not show the chain is the one the issuer published, because a leaked retired key can sign earlier history. --transparency does)";
+const UNBOUND_ROTATION = count => `handover not position-bound: ${count} rotation(s) name no receipt before them, so where the key changed in the chain is not checked and the chain around the rotation can be re-ordered or cut`;
+const UNPROVED_ROTATION = count => `handover not proved by the incoming key: ${count} rotation(s) carry no new_key_signature, so the holder of the outgoing key alone could have written them. A signature, where present, shows the new key agreed; it does not show the issuer permitted that key, which only the --signer and --head-signer pins establish`;
+
+// [[old, new], ""] when r is a rotation that takes effect, else [null, why]: it names two different keys, is signed by
+// the outgoing one, is an ALLOW and its own signature and action binding verify (ok).
+function rotationOf(r, ok){
+  const oldKey = r.action.params.old_key_id, newKey = r.action.params.new_key_id;
+  const hex = v => typeof v === "string" && KEY_HEX_RE.test(v) && !SMALL_ORDER_KEYS.has(v);
+  if (!(hex(oldKey) && hex(newKey))) return [null, "the rotation receipt doesn't name an old and a new key"];
+  const signer = r.verdict.authorizer_id;
+  if (oldKey !== signer) return [null, `the rotation names ${oldKey.slice(0, 12)}… as the outgoing key but was signed by ${signer.slice(0, 12)}…`];
+  if (newKey === oldKey) return [null, "the rotation names the same key twice"];
+  if (!ok) return [null, "the rotation receipt's own signature or action binding does not verify"];
+  if (r.verdict.decision !== "ALLOW") return [null, "the rotation receipt is not an ALLOW, so it hands nothing over"];
+  return [[oldKey, newKey], ""];
+}
+
+// Did the signing key change only through a rotation the outgoing key signed? (tollgate_verify.verify.check_handover)
+// A rotation that does not take effect hands nothing over: when the key then stays the same there is no key change to explain.
+function checkHandover(r, prior, priorOk){
+  if (prior === null) return [true, "first receipt"];
+  const nowKey = r.verdict.authorizer_id, beforeKey = prior.verdict.authorizer_id;
+  if (prior.action.type !== ROTATION_TYPE){
+    if (nowKey === beforeKey) return [true, "same signing key"];
+    return [false, `signing key changed from ${beforeKey.slice(0, 12)}… to ${nowKey.slice(0, 12)}… with no rotation receipt before it`];
+  }
+  const [rotation, why] = rotationOf(prior, priorOk);
+  if (rotation === null) return nowKey === beforeKey ? [true, "same signing key"] : [false, why];
+  const [oldKey, newKey] = rotation;
+  if (nowKey !== newKey) return [false, `the rotation hands over to ${newKey.slice(0, 12)}… but this receipt is signed by ${nowKey.slice(0, 12)}…`];
+  return [true, `handover from ${oldKey.slice(0, 12)}… to ${newKey.slice(0, 12)}… by ${prior.receipt_id}`];
+}
+
+// Whether the incoming key signed this rotation (proof it agreed to take over).
+function provesPossession(oldKey, newKey, prior, signature){
+  if (typeof signature !== "string" || !SIGNATURE_HEX_RE.test(signature)) return false;
+  try { return ed25519Verify(signature, enc.encode(`${ROTATION_CONTEXT}\n${oldKey}\n${newKey}\n${prior}\n`), newKey); }
+  catch (e){ return false; }
+}
+
+// What each effective rotation proves about where the key changed: it must name the receipt before it and carry the
+// incoming key's signature over that, and the receipts around it must be dated on the right side (within the clock slack).
+function positionLines(bundle, checks){
+  const receipts = bundle.receipts, lines = [];
+  let unbound = 0, unproved = 0;
+  const slack = APPROVAL_WINDOW_SLACK_S * MICROS;
+  const decided = r => approvalMicros(r.verdict.decided_at, true);
+  const label = r => `${r.receipt_id} (seq ${r.seq})`;
+  const effective = receipts.map((r, i) => r.action.type === ROTATION_TYPE ? rotationOf(r, checks[i].signatureOk && checks[i].boundOk)[0] : null);
+  let earlier = null;
+  receipts.forEach((rot, k) => {
+    const found = effective[k];
+    if (found === null) return;
+    const [oldKey, newKey] = found;
+    if (k === 0){ lines.push([false, `handover ${label(rot)}: ${ROTATION_FIRST}`]); earlier = k; return; }
+    const at = decided(rot);
+    const named = rot.action.params[PRIOR_HASH_PARAM];
+    const before = recomputedHash(receipts[k - 1]);  // k > 0: a first-receipt rotation fails above
+    if (named === undefined || named === null) unbound++;
+    else if (typeof named !== "string" || !KEY_HEX_RE.test(named) || named !== before)
+      lines.push([false, `handover ${label(rot)}: the rotation does not name the receipt before it, so the chain around it was re-ordered or spliced`]);
+    else {
+      const proof = rot.action.params[NEW_KEY_SIGNATURE_PARAM];
+      if (proof === undefined || proof === null) unproved++;
+      else if (!provesPossession(oldKey, newKey, named, proof))
+        lines.push([false, `handover ${label(rot)}: the incoming key's signature over the rotation does not verify, so the new key did not agree to this rotation`]);
+    }
+    if (earlier !== null && at < decided(receipts[earlier]) - slack)
+      lines.push([false, `handover ${label(rot)}: dated before the earlier rotation ${label(receipts[earlier])}`]);
+    for (let j = k - 1; j >= 0 && effective[j] === null; j--)
+      if (receipts[j].verdict.authorizer_id === oldKey && decided(receipts[j]) > at + slack)
+        lines.push([false, `handover ${label(rot)}: ${label(receipts[j])} is signed by the outgoing key but dated more than ${APPROVAL_WINDOW_SLACK_S} s after the rotation`]);
+    for (let j = k + 1; j < receipts.length && effective[j] === null; j++)
+      if (receipts[j].verdict.authorizer_id === newKey && decided(receipts[j]) < at - slack)
+        lines.push([false, `handover ${label(rot)}: ${label(receipts[j])} is signed by the new key but dated more than ${APPROVAL_WINDOW_SLACK_S} s before the rotation`]);
+    earlier = k;
+  });
+  return [lines, unbound, unproved];
+}
+
+// A rotation that names a small-order point fails, whatever else it does or does not do.
+function smallOrderLines(bundle){
+  const lines = [];
+  for (const r of bundle.receipts){
+    if (r.action.type !== ROTATION_TYPE) continue;
+    for (const field of ["old_key_id", "new_key_id"])
+      if (SMALL_ORDER_KEYS.has(r.action.params[field])) lines.push([false, `handover ${r.receipt_id} (seq ${r.seq}): ${field} is a small-order Ed25519 point, which names no key`]);
+  }
+  return lines;
+}
+
+// Receipt index -> why it is not under a pinned issuer key: signed by an unpinned key, or a rotation that hands the chain
+// to one. Empty when nothing is pinned (tollgate_verify.verify.unpinned_receipts).
+function unpinnedReceipts(bundle, pinned, checks){
+  const found = new Map();
+  if (!pinned || !pinned.length) return found;
+  const keys = new Set(pinned);
+  bundle.receipts.forEach((r, i) => {
+    const why = [];
+    if (!keys.has(r.verdict.authorizer_id)) why.push("authorizer_id is not a pinned issuer key");
+    if (r.action.type === ROTATION_TYPE){
+      const [rotation] = rotationOf(r, checks[i].signatureOk && checks[i].boundOk);
+      if (rotation !== null && !keys.has(rotation[1])) why.push(`the rotation hands over to ${rotation[1].slice(0, 16)}…, which is not a pinned issuer key`);
+    }
+    if (why.length) found.set(i, why);
+  });
+  return found;
+}
+
+// Key changes along the chain: each must be a signed rotation (silent when none change). A rotation that does not name the
+// receipt before it, or that the incoming key did not sign, is reported as not checked, never as a pass.
+function handoverLines(bundle, checks){
+  let lines = [];
+  let changes = 0;
+  for (let i = 1; i < bundle.receipts.length; i++){
+    const r = bundle.receipts[i], prior = bundle.receipts[i - 1], before = checks[i - 1];
+    const [ok, detail] = checkHandover(r, prior, before.signatureOk && before.boundOk);
+    if (r.verdict.authorizer_id !== prior.verdict.authorizer_id) changes++;
+    if (!ok) lines.push([false, `handover ${r.receipt_id} (seq ${r.seq}): ${detail}`]);
+  }
+  const [position, unbound, unproved] = positionLines(bundle, checks);
+  lines = lines.concat(smallOrderLines(bundle), position);
+  if (lines.length) return lines;
+  const unchecked = [];
+  if (unbound) unchecked.push([null, UNBOUND_ROTATION(unbound)]);
+  if (unproved) unchecked.push([null, UNPROVED_ROTATION(unproved)]);
+  if (unchecked.length) return unchecked;
+  if (changes) return [[true, `handover: ${changes} signing-key change(s), each by a signed rotation bound to the receipt before it and signed by the incoming key`]];
+  return [];
+}
+
+// The key in force at the end of the chain against the pinned head key; a trailing effective rotation hands the chain to its new key.
+function headLine(bundle, checks, head){
+  if (!bundle.receipts.length) return [false, "head signer: the bundle holds no receipt"];
+  const last = bundle.receipts[bundle.receipts.length - 1], check = checks[checks.length - 1];
+  const [rotation] = rotationOf(last, check.signatureOk && check.boundOk);
+  const key = rotation !== null ? rotation[1] : last.verdict.authorizer_id;
+  const how = rotation !== null ? "the last receipt hands over to" : "the newest receipt is signed by";
+  if (rotation !== null && key === head) return [null, "head signer: the chain ends in a rotation to the pinned head key and no receipt signed by that key follows it, so the head is not shown"];
+  if (key === head) return [true, `head signer: ${how} the pinned head key`];
+  return [false, `head signer: the key in force at the end of the chain is ${key.slice(0, 16)}…, not the pinned head key`];
+}
+
+// Who signed: every receipt's authorizer_id against the issuer keys the examiner pinned (--signer), each key change against
+// its rotation, and the key in force at the end of the chain against the head key when one is pinned (--head-signer).
+function signerLines(bundle, signers, head, checks){
+  const lines = handoverLines(bundle, checks);
+  if (!signers.length) lines.unshift([null, SIGNER_UNPINNED]);
+  else {
+    const keys = new Set(signers);
+    const bad = bundle.receipts.filter(r => !keys.has(r.verdict.authorizer_id))
+      .map(r => [false, `signer ${r.receipt_id} (seq ${r.seq}): authorizer_id ${r.verdict.authorizer_id.slice(0, 16)}… is not a pinned issuer key`]);
+    bundle.receipts.forEach((r, i) => {
+      if (r.action.type !== ROTATION_TYPE) return;
+      const [rotation] = rotationOf(r, checks[i].signatureOk && checks[i].boundOk);
+      if (rotation !== null && !keys.has(rotation[1]))
+        bad.push([false, `signer ${r.receipt_id} (seq ${r.seq}): the rotation hands over to ${rotation[1].slice(0, 16)}…, which is not a pinned issuer key`]);
+    });
+    if (bad.length) lines.unshift(...bad);
+    else lines.unshift([true, `signer: all ${bundle.receipts.length} receipt(s) signed by a pinned issuer key${head ? SIGNER_NOTE_HEAD : SIGNER_NOTE}`]);
+  }
+  if (head) lines.push(headLine(bundle, checks, head));
+  return lines;
 }
 
 // run(inputs): the verification a person gets from `tollgate-verify`, from the texts of the files.
@@ -2312,13 +2533,16 @@ function run(inputs){
   if (!transparencyGiven && orphans.length)
     return fail2(`${orphans.join(", ")} given without --transparency: there is no transparency file for it to apply to, and an ignored pinned input reads as a check that ran`);
   const badKeys = [];
-  if (given(inputs.logKey) && !isLowerHex(inputs.logKey, ED25519_KEY_HEX)) badKeys.push("--log-key is 64 lowercase hex digits (Ed25519)");
+  const edPin = isEdKey;
+  if (given(inputs.logKey) && !edPin(inputs.logKey)) badKeys.push("--log-key is 64 lowercase hex digits (Ed25519), not a small-order point");
   if (given(inputs.logPqKey) && !isLowerHex(inputs.logPqKey, ML_DSA_65_KEY_HEX)) badKeys.push("--log-pq-key is 3904 lowercase hex digits (ML-DSA-65)");
   const signers = given(inputs.signers) ? inputs.signers : [];
-  if (signers.some(k => !isLowerHex(k, ED25519_KEY_HEX))) badKeys.push("--signer is 64 lowercase hex digits (Ed25519)");
+  if (signers.some(k => !edPin(k))) badKeys.push("--signer is 64 lowercase hex digits (Ed25519), not a small-order point");
+  const headSigner = given(inputs.headSigner) ? inputs.headSigner : null;
+  if (headSigner !== null && !edPin(headSigner)) badKeys.push("--head-signer is 64 lowercase hex digits (Ed25519), not a small-order point");
   if (badKeys.length) return fail2(badKeys.join("; "));
 
-  let bundle, rulebook = null, pqSignatures = {}, pqKeys = null, transparency = null, policy = null, priorHead = null, approvers = null;
+  let bundle, rulebook = null, pqSignatures = {}, pqKeys = null, transparency = null, policy = null, priorHead = null, approvers = null, approvalRegistry = null;
   const vaultRecords = [], exposureDocs = [];
   const exposureGiven = Array.isArray(inputs.exposure);
   try {
@@ -2345,6 +2569,7 @@ function run(inputs){
     if (given(inputs.witnesses)) policy = validateWitnessPolicy(parseJsonText(inputs.witnesses));
     if (given(inputs.priorHead)) priorHead = validateTreeHead(parseJsonText(inputs.priorHead), "tree head");
     if (given(inputs.approvers)) approvers = validateApprovers(parseJsonText(inputs.approvers));
+    if (given(inputs.approvalRegistry)) approvalRegistry = validateApprovalRegistry(parseJsonText(inputs.approvalRegistry));
     if (exposureGiven) for (const text of inputs.exposure) exposureDocs.push(parseEvidenceText(text));
   } catch (e){
     if (e instanceof InputError) return fail2(e.message);
@@ -2354,7 +2579,7 @@ function run(inputs){
   if (pqSignaturesGiven && !bundle.receipts.some(r => PQ_PARAM in r.action.params))
     return fail2("--pq-signatures given but no receipt declares an ML-DSA key: the file would be ignored, and a signature nobody checked must not read as a check that ran");
 
-  const ctx = {signers, rulebook, pqSignatures, pqKeys, requireHybrid: !!inputs.requireHybrid, approvers,
+  const ctx = {signers, headSigner, approvalRegistry, rulebook, pqSignatures, pqKeys, requireHybrid: !!inputs.requireHybrid, approvers,
     pqSignaturesGiven, transparency, policy, priorHead, logKey: given(inputs.logKey) ? inputs.logKey : null, vaultGiven: vaultTexts.length > 0, exposureGiven, caseAnalysis: null};
   const result = verifyBundleChecks(bundle, ctx);
   ctx.caseAnalysis = caseAnalyse(bundle.receipts, result.hashes, approvers);
@@ -2367,7 +2592,7 @@ function run(inputs){
     throw e;
   }
   side.push(...caseLines(ctx.caseAnalysis));
-  side.push(...signerLines(bundle, signers));
+  side.push(...signerLines(bundle, signers, headSigner, result.checks));
   if (transparency !== null)
     side.push(...verifyTransparency(bundle, result.hashes, transparency, {pinnedLogKey: ctx.logKey, policy, priorHead,
       pinnedPqKey: given(inputs.logPqKey) ? inputs.logPqKey : null, requireHybrid: ctx.requireHybrid}));
@@ -2390,11 +2615,10 @@ function run(inputs){
   lines.push(`bundle: list_snapshot=${bundle.list_snapshot.slice(0, 16)}… rulebook=${pyRepr(bundle.rulebook_version)} receipts=${result.checks.length}`);
   if (rulebookOk === null) lines.push("rulebook: none supplied");
   else lines.push(`rulebook: [${rulebookOk ? "PASS" : "FAIL"}] ${result.rulebookDetail}`);
-  const pinnedKeys = new Set(ctx.signers || []);
-  const unpinned = new Set(bundle.receipts.map((r, i) => (pinnedKeys.size && !pinnedKeys.has(r.verdict.authorizer_id) ? i : -1)).filter(i => i >= 0));
+  const unpinned = unpinnedReceipts(bundle, ctx.signers, result.checks);
   for (const [i, c] of result.checks.entries()){
     lines.push(`  [${unpinned.has(i) ? "FAIL" : receiptStatus(c)}] ${c.receipt_id} (seq ${c.seq})`);
-    if (unpinned.has(i)) lines.push("        signer:    authorizer_id is not a pinned issuer key");
+    for (const why of unpinned.get(i) || []) lines.push("        signer:    " + why);
     if (!c.allOk){
       if (!c.signatureOk) lines.push("        signature: " + c.signatureDetail);
       if (!c.hashOk) lines.push("        hash:      " + c.hashDetail);

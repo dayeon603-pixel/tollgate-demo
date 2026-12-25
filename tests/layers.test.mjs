@@ -69,11 +69,25 @@ test('sample bundle: one amount changed is a FAIL, exit 1, same report', async (
   same('one amount changed', run(await inputs({ bundle: JSON.stringify(doc, null, 2) })));
 });
 
+// A wrong pin and a malformed pin are different answers, and this used to test only the second one.
+// The key here was '00'.repeat(32) until 2026-12-26: all zeros is a small-order Ed25519 point, so the
+// verifier now refuses it as a malformed option (exit 2) before any head is checked, and the test that
+// looked like "a wrong key fails" would have passed even if every genuine wrong key were accepted.
+// WRONG_LOG_KEY is a real Ed25519 public key (the one for private seed 0x11 * 32) that did not sign
+// this head, so pinning it exercises the check the name claims.
+const WRONG_LOG_KEY = 'd04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737';
+
 test('sample bundle: a wrong pinned log key and a missing witness policy do not read as a pass', async () => {
-  const wrongKey = run(await inputs({ logKey: '00'.repeat(32) }));
-  assert.equal(wrongKey.exit, 1);
+  const wrongKey = run(await inputs({ logKey: WRONG_LOG_KEY }));
+  assert.equal(wrongKey.exit, 1, 'a head signed by another key is a FAIL, not an input error');
+  assert.match(wrongKey.lines.join('\n'), /transparency head: the head is signed by a different key/);
   const noWitnesses = run(await inputs({ witnesses: null }));
   assert.equal(noWitnesses.exit, 3);
+});
+
+test('sample bundle: a small-order log key is a malformed option, not a verdict', async () => {
+  const smallOrder = run(await inputs({ logKey: '00'.repeat(32) }));
+  assert.equal(smallOrder.exit, 2, 'a key no one can hold is an input error, before any check runs');
 });
 
 test('an unreadable bundle is exit 2, not a verdict', () => {

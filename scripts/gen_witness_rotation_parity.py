@@ -6,7 +6,9 @@ the keys are throwaway (generated on each run with ``tollgate_verify``'s own ``s
 Tollgate repository's ``tests/receipt_kit.py``, then discarded; only public keys and signatures are
 recorded) and the receipts authorize nothing real.
 
-Needs ``tollgate-verify`` installed from the Tollgate repository and that checkout's path.
+The checkout is verified to be the one that actually runs, so a fixture cannot carry one Tollgate's
+authority and another's output; see ``scripts/tollgate_cli.py``. Before 2026-12-26 the path here only
+located ``tests/receipt_kit.py`` while the verifier under test came from whatever was installed.
 
 Usage: python3 scripts/gen_witness_rotation_parity.py <tollgate checkout>
 """
@@ -15,10 +17,12 @@ from __future__ import annotations
 
 import json
 import logging
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tollgate_cli import Tollgate  # noqa: E402 - path set above
 from typing import Any
 
 logger = logging.getLogger("gen_witness_rotation_parity")
@@ -39,7 +43,8 @@ CASES: dict[str, tuple[list[str], list[tuple[str, str]], list[str], int]] = {
 
 def main(checkout: Path) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    sys.path.insert(0, str(checkout / "tests"))
+    tollgate = Tollgate(checkout)
+    tollgate.tests_on_path()
     sys.path.insert(0, str(checkout / "src"))
     import receipt_kit  # noqa: PLC0415 - path set above
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: PLC0415
@@ -100,18 +105,15 @@ def main(checkout: Path) -> int:
                 "--log-key", log_pub,
                 "--witnesses", str(Path(tmp) / "witnesses.json"),
             ]  # fmt: skip
-            done = subprocess.run(
-                [sys.executable, "-m", "tollgate_verify.cli", *argv], capture_output=True, text=True, check=False
-            )
+            result = tollgate.cli(argv)
             out[name] = {
                 "bundle": json.dumps(bundle_doc),
                 "transparency": json.dumps(transparency),
                 "witnesses": json.dumps(policy),
                 "logKey": log_pub,
-                "exit": done.returncode,
-                "lines": done.stdout.splitlines(),
+                **result,
             }
-            logger.info("%-46s exit %d", name, done.returncode)
+            logger.info("%-46s exit %s", name, result["exit"])
     OUTPUT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     return 0
 
